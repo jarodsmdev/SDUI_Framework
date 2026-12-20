@@ -733,7 +733,7 @@ No declarar "funciona" sin ejecución real de build/tests.
   - `adapters/in/web`: controllers REST (`UiViewController`, `UiConfigurationAdminController`, módulos), DTOs, CORS, `ApiExceptionHandler` (ProblemDetail).
   - `adapters/out/persistence`: entidades JPA separadas (`UiConfigurationEntity` con columna `source`), repos Spring Data, adapters JPA (CRUD admin de configs: findAll/findById/findLatest/insert con versión auto/insert/update/deleteById).
   - `adapters/out/config/UiSeedConfig`: seed de 4 vistas SDUI (`users-page`, `products-page`, `orders-page`, `admin-configs-page`); republica con `configurationVersion + 1` si el JSON cambia y **salta si la última versión tiene `source=ADMIN`**.
-- BD MySQL configurada por el usuario en `application.properties` (**no tocar**); esquema vía `ddl-auto`; `ui_configurations` + tablas negocio.
+- BD MySQL configurada vía placeholders `${DB_HOST}/${DB_PORT}/${DB_DATABASE}/${DB_USERNAME}/${DB_PASSWORD}` en `application.properties`, resueltos desde `.env` (template `.envExample` en la raíz; `.env` no se versiona y se carga en `SuiApplication.main()`); esquema vía `ddl-auto`; `ui_configurations` + tablas negocio.
 - API: `GET /api/v1/ui/views/{viewId}`; admin de configs en `/api/v1/ui/admin/configurations` (GET/POST, PUT/{id}, DELETE/{id}, POST/{id}/clone) con parse Jackson + validación en el borde web; `/api/v1/users|products|orders` con GET/POST/PUT/{id}/DELETE/{id}.
 - Relaciones: Usuario 1..* Órdenes; Orden *..* Productos (`order_products`); Producto sin usuario.
 

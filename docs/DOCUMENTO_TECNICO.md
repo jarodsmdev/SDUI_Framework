@@ -31,7 +31,7 @@ Este documento define las tecnologías, decisiones técnicas y el estado definit
 | Maven | 3.9+ (wrapper) | Build | Módulo único (`com.lbriones:sui`); objetivo futuro multi-módulo. |
 | Spring Web MVC | Boot starter | API REST | Controllers SDUI/módulos. |
 | Spring Data JPA | Boot starter | Persistencia adaptador | Implementa puertos; entidades separadas del dominio. |
-| Hibernate | Gestionado por Boot | ORM | Configuración de esquema vía `application.properties` (no tocar). |
+| Hibernate | Gestionado por Boot | ORM | Configuración de esquema vía `application.properties` (placeholders `${DB_*}` desde `.env`, no hardcodear secretos). |
 | MySQL Connector/J | Runtime | BD | BD MySQL configurada por el usuario. |
 | Jakarta Validation | Boot starter | Validación de entrada | DTOs request. |
 | Lombok | Boot managed | Boilerplate | Optional + annotation processor. |
@@ -215,7 +215,7 @@ Base: `/api/v1`
 - Adapter: `UiConfigurationJpaAdapter` (Jackson `ObjectMapper`); `insert` calcula `configurationVersion` = máxima + 1 por `viewId`; `update` edita en lugar.
 - Seed: `UiSeedConfig` publica 4 vistas demo (`users-page`, `products-page`, `orders-page`, `admin-configs-page`); si la vista ya existe y el JSON cambió, republica con `configurationVersion + 1`; **si la última versión de la vista tiene `source = ADMIN`, el seed la salta** (no pisa ediciones del admin).
 
-**Nota operativa:** el seed compara el layout publicado vs. el seed; si difieren, republica automáticamente (no requiere limpiar BD a mano). La BD la administra el usuario (`application.properties` no se toca).
+**Nota operativa:** el seed compara el layout publicado vs. el seed; si difieren, republica automáticamente (no requiere limpiar BD a mano). La BD la administra el usuario (credenciales en `.env`, ver `.envExample`; no versionar `.env`).
 
 ## 10. Validación y seguridad
 
@@ -223,7 +223,7 @@ Base: `/api/v1`
 - Frontend: Zod valida la `ViewConfiguration` antes de renderizar.
 - No se ejecuta código desde JSON; acciones limitadas a catálogo.
 - Confirmación en acciones destructivas mediante componente `CONFIRM_MODAL` (sin alertas nativas).
-- No tocar `backend/src/main/resources/application.properties`.
+- No hardcodear credenciales en `application.properties`: usar placeholders `${DB_*}` resueltos desde `.env` (cargado por `SuiApplication`; template `.envExample` en la raíz).
 
 ## 11. Verificación ejecutada
 

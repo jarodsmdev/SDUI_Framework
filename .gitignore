@@ -13,13 +13,12 @@ logs/
 *.log
 
 # ── Entorno ─────────────────────────────────────────
+# .env contiene secretos reales (no versionar);
+# versionar .envExample como template.
 .env
 .env.*
 *.local
 
-# ── Credenciales locales (no subir al repo) ─────────
-# Contienen el password local de MySQL; crear una copia
-# sin secretos (p. ej. application.properties.example) si
-# se necesita versionar la configuración.
-backend/src/main/resources/application.properties
+# ── Otros archivos locales ──────────────────────────
+# Contiene el password local de MySQL de los comandos docker.
 comandosDockers.md
