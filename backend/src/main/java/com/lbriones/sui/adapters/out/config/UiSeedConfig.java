@@ -315,7 +315,7 @@ public class UiSeedConfig {
                                         "description", "Pega el JSON de la vista. Se validará antes de guardar."),
                                 List.of(
                                         new UiNode("admin-config-form", "FORM",
-                                                Map.of("submitLabel", "Guardar configuración"),
+                                                Map.of("submitLabel", "Guardar configuración", "applyLabel", "Aplicar"),
                                                 List.of(
                                                         new UiNode("module", "INPUT", Map.of("name", "module", "label", "Módulo", "placeholder", "users / products / orders / admin", "inputType", "TEXT", "required", true), null, null, null),
                                                         new UiNode("formatJson", "CHECKBOX", Map.of("name", "formatJson", "label", "Mostrar JSON", "variant", "switch", "defaultValue", true), null, null, null),

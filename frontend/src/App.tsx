@@ -32,6 +32,9 @@ function resolveEndpoint(template: string, row?: Record<string, unknown>): strin
   return template.replace(/\{(\w+)\}/g, (_, key: string) => String(row?.[key] ?? ''))
 }
 
+const TOAST_DURATION_MS = 3500
+const TOAST_EXIT_MS = 240
+
 function App() {
   const [viewId, setViewId] = useState(VIEWS[0].id)
   const [view, setView] = useState<ViewConfiguration | null>(null)
@@ -42,13 +45,27 @@ function App() {
   const [openModals, setOpenModals] = useState<Record<string, boolean>>({})
   const [refreshKey, setRefreshKey] = useState(0)
   const [activeRow, setActiveRow] = useState<Record<string, unknown> | null>(null)
-  const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' } | null>(null)
+  const [toast, setToast] = useState<{ id: number; message: string; variant: 'success' | 'error'; leaving: boolean } | null>(null)
   const toastTimer = useRef<number | null>(null)
+  const toastLeaveTimer = useRef<number | null>(null)
+  const toastSeq = useRef(0)
 
   const showToast = useCallback((message: string, variant: 'success' | 'error' = 'success') => {
-    setToast({ message, variant })
     if (toastTimer.current) window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setToast(null), 3500)
+    if (toastLeaveTimer.current) window.clearTimeout(toastLeaveTimer.current)
+    toastSeq.current += 1
+    setToast({ id: toastSeq.current, message, variant, leaving: false })
+    toastTimer.current = window.setTimeout(() => {
+      setToast((t) => (t ? { ...t, leaving: true } : t))
+      toastLeaveTimer.current = window.setTimeout(() => setToast(null), TOAST_EXIT_MS)
+    }, TOAST_DURATION_MS)
+  }, [])
+
+  const closeToast = useCallback(() => {
+    if (toastTimer.current) window.clearTimeout(toastTimer.current)
+    if (toastLeaveTimer.current) window.clearTimeout(toastLeaveTimer.current)
+    setToast((t) => (t ? { ...t, leaving: true } : t))
+    toastLeaveTimer.current = window.setTimeout(() => setToast(null), TOAST_EXIT_MS)
   }, [])
 
   useEffect(() => {
@@ -284,9 +301,22 @@ function App() {
         </div>
 
         {toast ? (
-          <div className={`fixed bottom-6 right-6 z-[60] flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium text-white shadow-xl ${toast.variant === 'error' ? 'border-rose-700 bg-rose-900 dark:border-rose-600 dark:bg-rose-950' : 'border-slate-700 bg-slate-900 dark:border-slate-600 dark:bg-slate-800'}`} role="status">
+          <div key={toast.id} className={`fixed bottom-6 right-6 z-[60] flex items-center gap-2.5 overflow-hidden rounded-xl border px-4 py-3 text-sm font-medium text-white shadow-xl ${toast.variant === 'error' ? 'border-rose-700 bg-rose-900 dark:border-rose-600 dark:bg-rose-950' : 'border-slate-700 bg-slate-900 dark:border-slate-600 dark:bg-slate-800'} ${toast.leaving ? 'sdui-toast-out' : 'sdui-toast-in'}`} role="status">
             <i className={`fa-solid ${toast.variant === 'error' ? 'fa-circle-exclamation text-rose-400' : 'fa-circle-check text-emerald-400'}`} aria-hidden="true" />
             <span>{toast.message}</span>
+            <button
+              type="button"
+              onClick={closeToast}
+              aria-label="Cerrar notificación"
+              className="-mr-1 ml-1 rounded-md p-1 text-white/50 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            >
+              <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
+            </button>
+            <span
+              aria-hidden="true"
+              className={`absolute inset-x-0 bottom-0 h-[3px] ${toast.variant === 'error' ? 'bg-rose-400' : 'bg-emerald-400'} sdui-toast-progress`}
+              style={{ animationDuration: `${TOAST_DURATION_MS}ms`, animationPlayState: toast.leaving ? 'paused' : 'running' }}
+            />
           </div>
         ) : null}
       </div>

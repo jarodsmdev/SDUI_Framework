@@ -29,7 +29,7 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
   const [values, setValues] = useState<FormValues>(() => initialValues(children));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const [submitting, setSubmitting] = useState<'save' | 'apply' | null>(null);
   const { executeAction, activeRow, showToast } = useSdui();
 
   useEffect(() => {
@@ -90,8 +90,7 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
     return next;
   };
 
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const runSubmit = async (mode: 'save' | 'apply') => {
     setStatus(null);
     const action = node.action;
     if (!action || action.type !== 'API' || !action.endpoint) {
@@ -107,7 +106,7 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
     }
     setErrors({});
 
-    setSubmitting(true);
+    setSubmitting(mode);
     try {
       const payload: Record<string, unknown> = { ...values };
       for (const child of flatten(children)) {
@@ -148,20 +147,45 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
       const method = !hasTemplate && isEdit ? 'PUT' : (action.method ?? 'POST');
 
       await http.request({ url: endpoint.replace('/api/v1', ''), method, data: payload });
-      setStatus({ type: 'success', text: 'Registro guardado correctamente.' });
-      showToast(action.successMessage ?? defaultApiSuccessMessage(method));
-      setValues(initialValues(children));
-      await executeAction({ type: 'REFRESH_DATA' });
-      await executeAction({ type: 'CLOSE_MODAL' });
+      if (mode === 'apply') {
+        const next: FormValues = { ...values };
+        for (const child of flatten(children)) {
+          if (child.type !== 'TEXTAREA') continue;
+          const toggleName = child.properties?.formatToggle;
+          if (typeof toggleName !== 'string') continue;
+          const field = String(child.properties?.name ?? child.id);
+          const raw = next[field];
+          if (typeof raw === 'string' && raw.trim()) {
+            const prettyJson = reformatJson(raw, true);
+            if (prettyJson !== null) next[field] = prettyJson;
+          }
+          next[toggleName] = true;
+        }
+        setValues(next);
+        showToast(action.successMessage ?? 'Guardado y formateado.');
+        await executeAction({ type: 'REFRESH_DATA' });
+      } else {
+        setStatus({ type: 'success', text: 'Registro guardado correctamente.' });
+        showToast(action.successMessage ?? defaultApiSuccessMessage(method));
+        setValues(initialValues(children));
+        await executeAction({ type: 'REFRESH_DATA' });
+        await executeAction({ type: 'CLOSE_MODAL' });
+      }
     } catch (err) {
       setStatus({ type: 'error', text: serverErrorMessage(err) });
     } finally {
-      setSubmitting(false);
+      setSubmitting(null);
     }
+  };
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void runSubmit('save');
   };
 
   const title = typeof p.title === 'string' ? p.title : undefined;
   const description = typeof p.description === 'string' ? p.description : undefined;
+  const applyLabel = typeof p.applyLabel === 'string' ? p.applyLabel : undefined;
 
   return (
     <FormContext.Provider value={{ values, setValue, errors, setError, clearError }}>
@@ -197,12 +221,32 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
           <button type="button" onClick={() => void executeAction({ type: 'CLOSE_MODAL' })} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
             Cancelar
           </button>
-          <button type="submit" disabled={submitting} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-500 dark:hover:bg-blue-400 dark:focus-visible:ring-offset-slate-950">
-            <i className={`fa-solid ${submitting ? 'fa-circle-notch fa-spin' : 'fa-floppy-disk'}`} aria-hidden="true" />
-            <span>{submitting ? 'Guardando…' : String(p.submitLabel ?? 'Guardar')}</span>
+          {applyLabel ? (
+            <button
+              type="button"
+              disabled={submitting !== null}
+              onClick={() => void runSubmit('apply')}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            >
+              <i className={`fa-solid w-4 text-center ${submitting === 'apply' ? 'fa-circle-notch fa-spin' : 'fa-wand-magic-sparkles'}`} aria-hidden="true" />
+              <LoadingLabel idle={applyLabel} active="Aplicando…" loading={submitting === 'apply'} />
+            </button>
+          ) : null}
+          <button type="submit" disabled={submitting !== null} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-500 dark:hover:bg-blue-400 dark:focus-visible:ring-offset-slate-950">
+            <i className={`fa-solid w-4 text-center ${submitting === 'save' ? 'fa-circle-notch fa-spin' : 'fa-floppy-disk'}`} aria-hidden="true" />
+            <LoadingLabel idle={String(p.submitLabel ?? 'Guardar')} active="Guardando…" loading={submitting === 'save'} />
           </button>
         </div>
       </form>
     </FormContext.Provider>
+  );
+}
+
+function LoadingLabel({ idle, active, loading }: { idle: string; active: string; loading: boolean }) {
+  return (
+    <span className="inline-grid">
+      <span className={`col-start-1 row-start-1 ${loading ? 'invisible' : ''}`}>{idle}</span>
+      <span className={`col-start-1 row-start-1 ${loading ? '' : 'invisible'}`}>{active}</span>
+    </span>
   );
 }

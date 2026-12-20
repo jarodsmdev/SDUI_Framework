@@ -34,3 +34,49 @@ input[type='number'] {
   -moz-appearance: textfield;
   appearance: textfield;
 }
+
+@keyframes sdui-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sdui-toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+.sdui-toast-in {
+  animation: sdui-toast-in 0.32s cubic-bezier(0.21, 1.02, 0.73, 1) both;
+}
+
+.sdui-toast-out {
+  animation: sdui-toast-out 0.24s ease-in both;
+}
+
+@keyframes sdui-toast-progress {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.sdui-toast-progress {
+  transform-origin: left;
+  animation-name: sdui-toast-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
