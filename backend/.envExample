@@ -1,0 +1,14 @@
+# ==================================================
+# CONFIGURACIÓN DE LA BASE DE DATOS
+# ==================================================
+# Instrucciones:
+# 1. Copia este archivo.
+# 2. Renómbralo a ".env".
+# 3. Configura las credenciales correspondientes
+#    a tu entorno de desarrollo o producción.
+
+DB_USERNAME=root
+DB_PASSWORD=root123
+DB_HOST=localhost
+DB_PORT=3306
+DB_DATABASE=suipoc
