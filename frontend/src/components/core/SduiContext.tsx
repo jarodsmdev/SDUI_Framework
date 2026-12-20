@@ -6,7 +6,7 @@ export interface SduiContextValue {
   refreshKey: number;
   activeRow: Record<string, unknown> | null;
   executeAction: (action: ActionDefinition, payload?: Record<string, unknown>) => Promise<void>;
-  showToast: (message: string) => void;
+  showToast: (message: string, variant?: 'success' | 'error') => void;
 }
 
 export const SduiContext = createContext<SduiContextValue>({

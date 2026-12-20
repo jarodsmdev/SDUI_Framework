@@ -4,6 +4,7 @@ import { http } from './api/http'
 import { viewConfigurationSchema } from './schemas/view.schema'
 import { DynamicRenderer } from './components/DynamicRenderer/DynamicRenderer'
 import { SduiContext } from './components/core/SduiContext'
+import { defaultApiSuccessMessage, serverErrorMessage } from './actions/messages'
 import type { ActionDefinition, UiNode, ViewConfiguration } from './types/sdui'
 
 const VIEWS = [
@@ -41,11 +42,11 @@ function App() {
   const [openModals, setOpenModals] = useState<Record<string, boolean>>({})
   const [refreshKey, setRefreshKey] = useState(0)
   const [activeRow, setActiveRow] = useState<Record<string, unknown> | null>(null)
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<{ message: string; variant: 'success' | 'error' } | null>(null)
   const toastTimer = useRef<number | null>(null)
 
-  const showToast = useCallback((message: string) => {
-    setToast(message)
+  const showToast = useCallback((message: string, variant: 'success' | 'error' = 'success') => {
+    setToast({ message, variant })
     if (toastTimer.current) window.clearTimeout(toastTimer.current)
     toastTimer.current = window.setTimeout(() => setToast(null), 3500)
   }, [])
@@ -106,9 +107,15 @@ function App() {
         break
       case 'API': {
         if (!action.endpoint) return
-        const url = resolveEndpoint(action.endpoint, payload ?? activeRow ?? undefined).replace('/api/v1', '')
-        await http.request({ url, method: action.method ?? 'POST', data: action.payload ?? undefined })
-        setRefreshKey((k) => k + 1)
+        try {
+          const url = resolveEndpoint(action.endpoint, payload ?? activeRow ?? undefined).replace('/api/v1', '')
+          const method = action.method ?? 'POST'
+          await http.request({ url, method, data: action.payload ?? undefined })
+          setRefreshKey((k) => k + 1)
+          showToast(action.successMessage ?? defaultApiSuccessMessage(method))
+        } catch (err) {
+          showToast(serverErrorMessage(err, 'La operación no se pudo completar. Intenta nuevamente.'), 'error')
+        }
         break
       }
       case 'COPY_CONFIG': {
@@ -277,9 +284,9 @@ function App() {
         </div>
 
         {toast ? (
-          <div className="fixed bottom-6 right-6 z-[60] flex items-center gap-2.5 rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl dark:border-slate-600 dark:bg-slate-800" role="status">
-            <i className="fa-solid fa-circle-check text-emerald-400" aria-hidden="true" />
-            <span>{toast}</span>
+          <div className={`fixed bottom-6 right-6 z-[60] flex items-center gap-2.5 rounded-xl border px-4 py-3 text-sm font-medium text-white shadow-xl ${toast.variant === 'error' ? 'border-rose-700 bg-rose-900 dark:border-rose-600 dark:bg-rose-950' : 'border-slate-700 bg-slate-900 dark:border-slate-600 dark:bg-slate-800'}`} role="status">
+            <i className={`fa-solid ${toast.variant === 'error' ? 'fa-circle-exclamation text-rose-400' : 'fa-circle-check text-emerald-400'}`} aria-hidden="true" />
+            <span>{toast.message}</span>
           </div>
         ) : null}
       </div>

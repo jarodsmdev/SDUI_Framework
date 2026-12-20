@@ -56,7 +56,7 @@ public class UiSeedConfig {
                         new UiNode("users-create-btn", "BUTTON",
                                 Map.of("label", "Nuevo usuario", "variant", "primary", "icon", "fa-solid fa-plus"),
                                 null,
-                                new ActionDefinition("OPEN_MODAL", null, null, null, null, "users-create-modal", null, null),
+                                new ActionDefinition("OPEN_MODAL", null, null, null, null, "users-create-modal", null, null, null),
                                 null),
                         new UiNode("users-table", "TABLE",
                                 Map.of("title", "Usuarios registrados",
@@ -86,15 +86,15 @@ public class UiSeedConfig {
                                                         new UiNode("firstName", "INPUT", Map.of("name", "firstName", "label", "Nombre", "placeholder", "Ingrese nombre", "inputType", "TEXT", "required", true), null, null, null),
                                                         new UiNode("lastName", "INPUT", Map.of("name", "lastName", "label", "Apellido", "placeholder", "Ingrese apellido", "inputType", "TEXT", "required", true), null, null, null),
                                                         new UiNode("email", "INPUT", Map.of("name", "email", "label", "Correo electrónico", "placeholder", "correo@ejemplo.com", "inputType", "EMAIL", "required", true), null, null, null),
-                                                        new UiNode("role", "SELECT", Map.of("name", "role", "label", "Rol", "required", true, "options", List.of(Map.of("label", "Administrador", "value", "ADMIN"), Map.of("label", "Usuario", "value", "USER"))), null, null, null),
+                                                        new UiNode("role", "SELECT", Map.of("name", "role", "label", "Rol", "required", true, "options", List.of(Map.of("label", "Administrador", "value", "ADMIN"), Map.of("label", "Usuario", "value", "USER"), Map.of("label", "Super Administrador", "value", "SUPER_ADMIN"))), null, null, null),
                                                         new UiNode("createdAt", "INPUT", Map.of("name", "createdAt", "label", "Fecha de alta", "inputType", "DATE", "required", true), null, null, null),
                                                         new UiNode("password", "INPUT", Map.of("name", "password", "label", "Contraseña", "placeholder", "Ingrese contraseña", "inputType", "PASSWORD", "required", true), null, null, null),
                                                         new UiNode("active", "CHECKBOX", Map.of("name", "active", "label", "Usuario activo", "defaultValue", true), null, null, null)
                                                 ),
-                                                new ActionDefinition("API", "users.save", "/api/v1/users", "POST", null, null, null, null),
+                                                new ActionDefinition("API", "users.save", "/api/v1/users", "POST", null, null, null, null, null),
                                                 null)
                                 ),
-                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "users-create-modal", null, null),
+                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "users-create-modal", null, null, null),
                                 null),
                         new UiNode("users-delete-modal", "CONFIRM_MODAL",
                                 Map.of(
@@ -106,7 +106,7 @@ public class UiSeedConfig {
                                         "variant", "danger"
                                 ),
                                 null,
-                                new ActionDefinition("API", "users.delete", "/api/v1/users/{id}", "DELETE", null, null, null, null),
+                                new ActionDefinition("API", "users.delete", "/api/v1/users/{id}", "DELETE", null, null, null, null, null),
                                 null)
                 ),
                 null, null);
@@ -120,7 +120,7 @@ public class UiSeedConfig {
                         new UiNode("products-create-btn", "BUTTON",
                                 Map.of("label", "Nuevo producto", "variant", "primary", "icon", "fa-solid fa-plus"),
                                 null,
-                                new ActionDefinition("OPEN_MODAL", null, null, null, null, "products-create-modal", null, null),
+                                new ActionDefinition("OPEN_MODAL", null, null, null, null, "products-create-modal", null, null, null),
                                 null),
                         new UiNode("products-table", "TABLE",
                                 Map.of("title", "Productos registrados",
@@ -150,10 +150,10 @@ public class UiSeedConfig {
                                                         new UiNode("price", "INPUT", Map.of("name", "price", "label", "Precio", "inputType", "NUMBER", "required", true), null, null, null),
                                                         new UiNode("stock", "INPUT", Map.of("name", "stock", "label", "Stock", "inputType", "NUMBER", "required", true), null, null, null)
                                                 ),
-                                                new ActionDefinition("API", "products.save", "/api/v1/products", "POST", null, null, null, null),
+                                                new ActionDefinition("API", "products.save", "/api/v1/products", "POST", null, null, null, null, null),
                                                 null)
                                 ),
-                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "products-create-modal", null, null),
+                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "products-create-modal", null, null, null),
                                 null),
                         new UiNode("products-delete-modal", "CONFIRM_MODAL",
                                 Map.of(
@@ -165,7 +165,7 @@ public class UiSeedConfig {
                                         "variant", "danger"
                                 ),
                                 null,
-                                new ActionDefinition("API", "products.delete", "/api/v1/products/{id}", "DELETE", null, null, null, null),
+                                new ActionDefinition("API", "products.delete", "/api/v1/products/{id}", "DELETE", null, null, null, null, null),
                                 null)
                 ),
                 null, null);
@@ -179,7 +179,7 @@ public class UiSeedConfig {
                         new UiNode("orders-create-btn", "BUTTON",
                                 Map.of("label", "Nueva orden", "variant", "primary", "icon", "fa-solid fa-plus"),
                                 null,
-                                new ActionDefinition("OPEN_MODAL", null, null, null, null, "orders-create-modal", null, null),
+                                new ActionDefinition("OPEN_MODAL", null, null, null, null, "orders-create-modal", null, null, null),
                                 null),
                         new UiNode("orders-table", "TABLE",
                                 Map.of("title", "Órdenes registradas",
@@ -232,10 +232,10 @@ public class UiSeedConfig {
                                                                 )
                                                         ), null, null, null)
                                                 ),
-                                                new ActionDefinition("API", "orders.save", "/api/v1/orders", "POST", null, null, null, null),
+                                                new ActionDefinition("API", "orders.save", "/api/v1/orders", "POST", null, null, null, null, null),
                                                 null)
                                 ),
-                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "orders-create-modal", null, null),
+                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "orders-create-modal", null, null, null),
                                 null),
                         new UiNode("orders-delete-modal", "CONFIRM_MODAL",
                                 Map.of(
@@ -247,7 +247,7 @@ public class UiSeedConfig {
                                         "variant", "danger"
                                 ),
                                 null,
-                                new ActionDefinition("API", "orders.delete", "/api/v1/orders/{id}", "DELETE", null, null, null, null),
+                                new ActionDefinition("API", "orders.delete", "/api/v1/orders/{id}", "DELETE", null, null, null, null, null),
                                 null)
                 ),
                 null, null);
@@ -261,12 +261,12 @@ public class UiSeedConfig {
                         new UiNode("admin-configs-create-btn", "BUTTON",
                                 Map.of("label", "Nueva configuración", "variant", "primary", "icon", "fa-solid fa-plus"),
                                 null,
-                                new ActionDefinition("OPEN_MODAL", null, null, null, null, "admin-config-create-modal", null, null),
+                                new ActionDefinition("OPEN_MODAL", null, null, null, null, "admin-config-create-modal", null, null, null),
                                 null),
                         new UiNode("admin-configs-table", "TABLE",
                                 Map.of("title", "Configuraciones registradas",
                                         "filterable", true,
-                                        "menu", true,
+                                        "dropdownMenu", true,
                                         "rowClick", Map.of("type", "OPEN_MODAL", "targetId", "admin-config-view-modal"),
                                         "columns", List.of(
                                                 Map.of("key", "id", "label", "ID"),
@@ -305,10 +305,10 @@ public class UiSeedConfig {
                                         new UiNode("admin-config-view-close", "BUTTON",
                                                 Map.of("label", "Cerrar", "variant", "secondary", "icon", "fa-solid fa-xmark", "htmlType", "button"),
                                                 null,
-                                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "admin-config-view-modal", null, null),
+                                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "admin-config-view-modal", null, null, null),
                                                 null)
                                 ),
-                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "admin-config-view-modal", null, null),
+                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "admin-config-view-modal", null, null, null),
                                 null),
                         new UiNode("admin-config-create-modal", "MODAL",
                                 Map.of("title", "Nueva configuración", "editTitle", "Editar configuración", "icon", "fa-solid fa-code",
@@ -321,10 +321,10 @@ public class UiSeedConfig {
                                                         new UiNode("formatJson", "CHECKBOX", Map.of("name", "formatJson", "label", "Mostrar JSON", "variant", "switch", "defaultValue", true), null, null, null),
                                                         new UiNode("configuration", "TEXTAREA", Map.of("name", "configuration", "label", "Configuración JSON", "placeholder", "{ \"viewId\": \"...\", \"schemaVersion\": \"1.0\", \"layout\": { ... } }", "required", true, "json", true, "jsonSchema", "view", "rows", 18, "formatToggle", "formatJson"), null, null, null)
                                                 ),
-                                                new ActionDefinition("API", "admin.configs.save", "/api/v1/ui/admin/configurations", "POST", null, null, null, null),
+                                                new ActionDefinition("API", "admin.configs.save", "/api/v1/ui/admin/configurations", "POST", null, null, null, null, null),
                                                 null)
                                 ),
-                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "admin-config-create-modal", null, null),
+                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "admin-config-create-modal", null, null, null),
                                 null),
                         new UiNode("admin-config-clone-modal", "MODAL",
                                 Map.of("title", "Clonar configuración", "icon", "fa-solid fa-clone",
@@ -335,10 +335,10 @@ public class UiSeedConfig {
                                                 List.of(
                                                         new UiNode("targetViewId", "INPUT", Map.of("name", "targetViewId", "label", "Nuevo viewId", "placeholder", "mi-nueva-vista", "inputType", "TEXT", "required", true), null, null, null)
                                                 ),
-                                                new ActionDefinition("API", "admin.configs.clone", "/api/v1/ui/admin/configurations/{id}/clone", "POST", null, null, null, null),
+                                                new ActionDefinition("API", "admin.configs.clone", "/api/v1/ui/admin/configurations/{id}/clone", "POST", null, null, null, null, null),
                                                 null)
                                 ),
-                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "admin-config-clone-modal", null, null),
+                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "admin-config-clone-modal", null, null, null),
                                 null),
                         new UiNode("admin-config-delete-modal", "CONFIRM_MODAL",
                                 Map.of(
@@ -350,7 +350,7 @@ public class UiSeedConfig {
                                         "variant", "danger"
                                 ),
                                 null,
-                                new ActionDefinition("API", "admin.configs.delete", "/api/v1/ui/admin/configurations/{id}", "DELETE", null, null, null, null),
+                                new ActionDefinition("API", "admin.configs.delete", "/api/v1/ui/admin/configurations/{id}", "DELETE", null, null, null, null, null),
                                 null)
                 ),
                 null, null);

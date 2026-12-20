@@ -9,6 +9,7 @@ const actionSchema = z.object({
   targetId: z.string().optional(),
   payload: z.record(z.string(), z.unknown()).optional(),
   confirm: z.string().optional(),
+  successMessage: z.string().optional(),
 });
 
 const dataSourceSchema = z.object({

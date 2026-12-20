@@ -13,7 +13,7 @@ export function Table({ node }: ComponentRenderProps) {
   const rowActions = Array.isArray(p.rowActions) ? (p.rowActions as RowAction[]) : [];
   const rowClick = p.rowClick && typeof p.rowClick === 'object' ? (p.rowClick as ActionDefinition) : null;
   const endpoint = node.dataSource?.endpoint;
-  const menu = Boolean(p.menu);
+  const dropdownMenu = Boolean(p.dropdownMenu);
   const filterable = Boolean(p.filterable);
   const { refreshKey, executeAction } = useSdui();
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
@@ -109,7 +109,7 @@ export function Table({ node }: ComponentRenderProps) {
                 {columns.map((c) => <td key={c.key} className="whitespace-nowrap px-5 py-3.5 text-sm text-slate-700 dark:text-slate-300">{formatValue(row[c.key])}</td>)}
                 {rowActions.length > 0 ? (
                   <td className="px-5 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
-                    {menu ? (
+                    {dropdownMenu ? (
                       <DropdownMenu items={rowActions} payload={row} />
                     ) : (
                       <div className="inline-flex items-center gap-2">

@@ -9,6 +9,7 @@ export interface ActionDefinition {
   targetId?: string;
   payload?: Record<string, unknown>;
   confirm?: string;
+  successMessage?: string;
 }
 
 export interface DataSourceDefinition {

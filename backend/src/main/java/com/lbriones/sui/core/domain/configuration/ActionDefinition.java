@@ -12,6 +12,7 @@ public record ActionDefinition(
         String targetViewId,
         String targetId,
         Map<String, Object> payload,
-        String confirm
+        String confirm,
+        String successMessage
 ) {
 }

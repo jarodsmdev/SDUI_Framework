@@ -86,6 +86,7 @@ backend/src/main/java/com/lbriones/sui/
 
 ```text
 frontend/src/
+├── actions/             (messages.ts: successMessage por método + serverErrorMessage)
 ├── api/                 (http.ts, views.ts)
 ├── components/
 │   ├── core/            (Button, Checkbox, ConfirmModal, Dropdown, Form, Input, Modal, Page, Select, Table, Text, Textarea, SduiContext, FormContext)
@@ -120,11 +121,11 @@ frontend/src/
 ### 5.3 ActionDefinition
 
 ```json
-{ "type": "API|OPEN_MODAL|CLOSE_MODAL|REFRESH_DATA|NAVIGATE|COPY_CONFIG|DOWNLOAD_CONFIG", "endpoint": "...", "method": "POST", "targetId": "modal-id", "confirm": "..." }
+{ "type": "API|OPEN_MODAL|CLOSE_MODAL|REFRESH_DATA|NAVIGATE|COPY_CONFIG|DOWNLOAD_CONFIG", "endpoint": "...", "method": "POST", "targetId": "modal-id", "confirm": "...", "successMessage": "..." }
 ```
 
 - `OPEN_MODAL` / `CLOSE_MODAL`: usan `targetId`.
-- `API`: usa `endpoint`/`method`; soporta `{id}` resuelto con la fila activa; `confirm` opcional.
+- `API`: usa `endpoint`/`method`; soporta `{id}` resuelto con la fila activa; `confirm` opcional; `successMessage` opcional (si falta, el frontend muestra un mensaje genérico por método: creado/actualizado/eliminado). Al completarse muestra toast de éxito; si falla, toast de error con el detalle del servidor.
 - `REFRESH_DATA`: recarga tablas.
 - `NAVIGATE`: cambia vista por `targetViewId`.
 - `COPY_CONFIG`: copia `row.configuration` (JSON string) al portapapeles; `DOWNLOAD_CONFIG` lo descarga como `{viewId}.json`; ambas usan la fila como payload y muestran un toast.
@@ -139,8 +140,8 @@ frontend/src/
 
 `PAGE`, `TEXT`, `BUTTON`, `INPUT`, `TEXTAREA`, `SELECT`, `CHECKBOX`, `TABLE`, `FORM`, `MODAL`, `CONFIRM_MODAL`, `DROPDOWN`.
 
-- `SELECT`: opciones estáticas (`options`) o remotas por `properties.dataSource` (`endpoint`, `valueField`, `labelField|labelTemplate`); soporta `multiple`.
-- `TABLE`: `columns`, `dataSource`, `rowActions[]` (`label`, `icon`, `variant`, `action`); `menu?` (renderiza `rowActions` como menú desplegable por fila), `filterable?` (filtro client-side con botón `×` para limpiar), `rowClick?` (acción ejecutada al hacer clic en cualquier celda de la fila; el clic en la celda de acciones no la dispara); cadenas >80 chars se truncan con `title`.
+- `SELECT`: opciones estáticas (`options`) o remotas por `properties.dataSource` (`endpoint`, `valueField`, `labelField|labelTemplate`); soporta `multiple`. Las opciones provienen del JSON de la vista (no de enums del backend): p. ej. el rol de usuario lista `ADMIN`/`USER`/`SUPER_ADMIN` porque el seed lo declara en `users-page`.
+- `TABLE`: `columns`, `dataSource`, `rowActions[]` (`label`, `icon`, `variant`, `action`); `dropdownMenu?` (renderiza `rowActions` como menú desplegable por fila), `filterable?` (filtro client-side con botón `×` para limpiar), `rowClick?` (acción ejecutada al hacer clic en cualquier celda de la fila; el clic en la celda de acciones no la dispara); cadenas >80 chars se truncan con `title`.
 - `MODAL`: `title`, `editTitle?`, `description?`, `icon?`; cierre por X/Cancelar/Esc (sin cierre por click fuera).
 - `CONFIRM_MODAL`: `title` (obligatorio), `icon?`, `description?`, `confirmLabel?`, `cancelLabel?`, `variant?` (`danger|primary`); `children` arbitrarios (INPUT/CHECKBOX/TEXT/BUTTON…) con `FormContext`; `action` se ejecuta al confirmar; sin cierre por backdrop ni Esc. Encabezado con icono + título centrados verticalmente; la descripción se muestra **entre las dos líneas** (debajo del separador del título y encima de los botones).
 - `FORM`: `submitLabel`, `action` API; en edición usa fila activa del contexto (`PUT /{id}`), en alta `POST`; si el `endpoint` contiene `{id}` se resuelve con la fila activa y se respeta el `method` declarado (usado por clonar); bloquea el submit si hay campos obligatorios vacíos o errores de validación; muestra el `detail`/`errors` del `ProblemDetail` devuelto por el backend; al precargar formatea los `TEXTAREA` con `formatToggle` según el valor inicial del switch; el `CHECKBOX` con `variant: "switch"` ocupa una columna simple (para ir a la derecha de otro campo) y el resto de `CHECKBOX` mantienen ancho completo.
@@ -196,13 +197,13 @@ Base: `/api/v1`
 ## 8. Frontend: comportamiento definitivo
 
 - `DynamicRenderer` recursivo resuelve por `componentRegistry`; componente desconocido => fallback visible.
-- `SduiContext` maneja `openModals`, `refreshKey`, `activeRow`, `executeAction`, `showToast`.
+- `SduiContext` maneja `openModals`, `refreshKey`, `activeRow`, `executeAction`, `showToast(message, variant?)` (variantes `success`/`error`).
 - `Table` ejecuta `rowActions` pasando la fila como payload; se refresca por `refreshKey`.
-- `Table`: booleanos se renderizan como ícono verde `fa-circle-check` (`true`) y rojo `fa-circle-xmark` (`false`); `rowActions` pasan la fila como payload; con `menu: true` usa `DropdownMenu` (cierra con click fuera, admite separadores) y con `filterable: true` muestra filtro client-side; `rowClick` abre la acción indicada (p. ej. ver la configuración) con un solo clic en la fila.
-- `Form` precarga valores desde `activeRow` en edición; convierte tipos (number/datetime/multi-select) antes de enviar; valida obligatorios/JSON en submit; resuelve `{id}` en endpoints con template y muestra errores del servidor (`detail`/`errors`).
+- `Table`: booleanos se renderizan como ícono verde `fa-circle-check` (`true`) y rojo `fa-circle-xmark` (`false`); `rowActions` pasan la fila como payload; con `dropdownMenu: true` usa `DropdownMenu` (cierra con click fuera, admite separadores; opciones y trigger con cursor de mano, separador sin cursor) y con `filterable: true` muestra filtro client-side; `rowClick` abre la acción indicada (p. ej. ver la configuración) con un solo clic en la fila.
+- `Form` precarga valores desde `activeRow` en edición; convierte tipos (number/datetime/multi-select) antes de enviar; valida obligatorios/JSON en submit; resuelve `{id}` en endpoints con template y muestra errores del servidor (`detail`/`errors`); al guardar muestra toast de éxito.
 - `Modal` no cierra por backdrop; cierra por `X`, botón cancelar o `Esc`.
 - `CONFIRM_MODAL` reemplaza `window.confirm` nativo: botones Eliminar de tabla abren el modal (fila activa como contexto), Confirmar ejecuta la `action` (p. ej. `DELETE /{id}`) y Cancelar/X cierran; errores se muestran dentro del modal.
-- Acciones `API` resuelven `{id}` con la fila activa (`activeRow`); ya no existe `window.confirm`/alert nativo en ningún flujo.
+- Acciones `API` resuelven `{id}` con la fila activa (`activeRow`); ya no existe `window.confirm`/alert nativo en ningún flujo. Al completarse muestran toast de éxito (`successMessage` de la acción o mensaje genérico por método); si fallan, toast de error con el detalle del servidor.
 - `COPY_CONFIG` / `DOWNLOAD_CONFIG`: copian/descargan el JSON de la fila con toast de confirmación.
 - Modal de vista (`admin-config-view-modal`): `TEXTAREA` `readOnly` que muestra el JSON con switch local **Mostrar JSON** (Formateado/Raw); se abre con clic en la fila o con "Ver" del menú.
 - Sidebar colapsable: marca siempre visible; control de colapso en borde derecho del sidebar.

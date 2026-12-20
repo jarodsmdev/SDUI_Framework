@@ -4,6 +4,7 @@ import { http } from '../../api/http';
 import { FormContext, type FormValue, type FormValues } from './FormContext';
 import { useSdui } from './SduiContext';
 import { validateTextareaValue, reformatJson } from './Textarea';
+import { defaultApiSuccessMessage, serverErrorMessage } from '../../actions/messages';
 
 export function initialValues(nodes: UiNode[] = []): FormValues {
   const values: FormValues = {};
@@ -22,26 +23,6 @@ function flatten(nodes: UiNode[] = []): UiNode[] {
   return nodes.flatMap((n) => [n, ...flatten(n.children ?? [])]);
 }
 
-interface ServerErrorData {
-  detail?: unknown;
-  errors?: unknown;
-}
-
-function serverErrorMessage(e: unknown): string {
-  const data = (e as { response?: { data?: ServerErrorData } }).response?.data;
-  const raw = data?.errors;
-  if (Array.isArray(raw) && raw.length > 0) {
-    const messages = raw.map((item) => {
-      if (typeof item === 'string') return item;
-      if (item && typeof item === 'object' && 'message' in item) return String((item as { message: unknown }).message);
-      return String(item);
-    });
-    return messages.join(' · ');
-  }
-  if (typeof data?.detail === 'string' && data.detail) return data.detail;
-  return 'No se pudo guardar el registro. Revisa los datos e intenta nuevamente.';
-}
-
 export function Form({ node, renderChild }: ComponentRenderProps) {
   const p = node.properties ?? {};
   const children = useMemo(() => node.children ?? [], [node.children]);
@@ -49,7 +30,7 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const { executeAction, activeRow } = useSdui();
+  const { executeAction, activeRow, showToast } = useSdui();
 
   useEffect(() => {
     const base = initialValues(children);
@@ -168,6 +149,7 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
 
       await http.request({ url: endpoint.replace('/api/v1', ''), method, data: payload });
       setStatus({ type: 'success', text: 'Registro guardado correctamente.' });
+      showToast(action.successMessage ?? defaultApiSuccessMessage(method));
       setValues(initialValues(children));
       await executeAction({ type: 'REFRESH_DATA' });
       await executeAction({ type: 'CLOSE_MODAL' });
