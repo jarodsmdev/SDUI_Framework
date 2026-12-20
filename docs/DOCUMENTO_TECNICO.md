@@ -1,0 +1,247 @@
+# Documento Técnico — SDUI Platform Framework
+
+## 1. Resumen
+
+**Proyecto:** SDUI Platform Framework  
+**Tipo:** Framework genérico Server-Driven UI (PoC)  
+**Objetivo técnico:** Proveer un motor SDUI agnóstico al dominio que permita definir pantallas mediante JSON declarativo persistido en BD, validado en backend y renderizado en frontend por registries, con módulos de negocio desacoplados.
+
+Este documento define las tecnologías, decisiones técnicas y el estado definitivo acordado en el PoC. La arquitectura objetivo detallada se complementa con `AGENTS.md`.
+
+## 2. Alcance técnico del PoC (implementado)
+
+- Backend Java 17 + Spring Boot 4.0.11 (Maven, módulo único con separación hexagonal por paquetes).
+- Frontend React + TypeScript (Vite) con renderizado dinámico por JSON.
+- Core SDUI sin lógica de negocio de usuarios/productos/órdenes.
+- Catálogo backend de componentes SDUI (contratos/propiedades/validadores).
+- Configuraciones UI JSON en BD (`ui_configurations`) detrás de puerto.
+- Módulos demo: `users`, `products`, `orders`.
+- CRUD real por módulo (crear/editar/eliminar/listar) con formularios modales y refresco de tabla.
+- Vista admin `admin-configs-page` para gestionar las configuraciones JSON de las vistas (listar/filtrar, crear, editar, clonar, copiar, descargar, eliminar).
+- Validación: validación estructural/semántica de config en BE + Zod en FE.
+
+## 3. Stack tecnológico
+
+### 3.1 Backend
+
+| Tecnología | Versión/estado real | Uso | Notas |
+|---|---|---|---|
+| Java | 17 (LTS) | Lenguaje base | `maven.compiler.release=17`. |
+| Spring Boot | 4.0.11 | Framework de aplicación | Parent en `backend/pom.xml`. |
+| Maven | 3.9+ (wrapper) | Build | Módulo único (`com.lbriones:sui`); objetivo futuro multi-módulo. |
+| Spring Web MVC | Boot starter | API REST | Controllers SDUI/módulos. |
+| Spring Data JPA | Boot starter | Persistencia adaptador | Implementa puertos; entidades separadas del dominio. |
+| Hibernate | Gestionado por Boot | ORM | Configuración de esquema vía `application.properties` (no tocar). |
+| MySQL Connector/J | Runtime | BD | BD MySQL configurada por el usuario. |
+| Jakarta Validation | Boot starter | Validación de entrada | DTOs request. |
+| Lombok | Boot managed | Boilerplate | Optional + annotation processor. |
+| Jackson (Boot) | Boot managed | JSON | Configs UI y payloads API. |
+| SLF4J + Logback | Boot managed | Logging | Base. |
+| Test slices | Boot test starters | Tests | `webmvc-test`, `data-jpa-test`. |
+
+**No usado actualmente (evolución):** H2, Flyway, NetworkNT JSON Schema, Springdoc OpenAPI, MapStruct, `/api/v1/data/{model}` genérico.
+
+### 3.2 Frontend
+
+| Tecnología | Versión real | Uso |
+|---|---|---|
+| React | 19.x | UI |
+| TypeScript | ~7.x (strict) | Tipado (`strict`, `noImplicitAny`, no unused). |
+| Vite | 8.x | Build/dev server |
+| Tailwind CSS | 4.x (`@tailwindcss/vite`) | Estilos utilitarios; tokens/semántica en componentes. |
+| Font Awesome | 6.x (CDN) | Iconos por clase semántica en config. |
+| React Router | 7.x | Dependencia instalada (navegación simple por estado en PoC). |
+| Axios | 1.x | Cliente HTTP centralizado (`src/api/http.ts`). |
+| Zod | 4.x | Validación runtime de config UI. |
+| oxlint | 1.x | Lint. |
+
+## 4. Arquitectura técnica (implementada)
+
+### 4.1 Estilo
+
+- Monolito modular con separación hexagonal por paquetes.
+- Dependencias hacia adentro: `adapters -> core (ports/domain/application)`.
+- El core no importa modelos de negocio concretos.
+
+### 4.2 Estructura real
+
+```text
+backend/src/main/java/com/lbriones/sui/
+├── core/
+│   ├── domain/configuration/    (UiNode, ActionDefinition, DataSourceDefinition, ViewConfiguration, UiConfigurationRecord)
+│   ├── domain/validation/       (ValidationResult, ValidationException)
+│   ├── ports/                   (SduiComponent, UiConfigurationPort)
+│   └── application/             (ComponentRegistry, ConfigurationValidationService, UiConfigurationService, UiConfigurationAdminService)
+├── components/                  (button, checkbox, dropdown, form, input, modal, page, select, table, text, textarea)
+├── modules/
+│   ├── users/domain/            (User, UserRole, UserRepositoryPort)
+│   ├── products/domain/         (Product, ProductRepositoryPort)
+│   └── orders/domain/           (Order, OrderRepositoryPort)
+└── adapters/
+    ├── in/web/                  (controllers incl. UiConfigurationAdminController, dto, cors, ApiExceptionHandler)
+    └── out/
+        ├── config/              (UiSeedConfig)
+        └── persistence/         (entity, repository, adapter JPA)
+```
+
+```text
+frontend/src/
+├── api/                 (http.ts, views.ts)
+├── components/
+│   ├── core/            (Button, Checkbox, ConfirmModal, Dropdown, Form, Input, Modal, Page, Select, Table, Text, Textarea, SduiContext, FormContext)
+│   ├── registry/        (componentRegistry.ts)
+│   └── DynamicRenderer/ (DynamicRenderer.tsx)
+├── schemas/             (view.schema.ts)
+├── types/               (sdui.ts)
+└── App.tsx
+```
+
+## 5. Contratos SDUI (definitivos del PoC)
+
+### 5.1 Configuración de vista
+
+```json
+{
+  "viewId": "users-page",
+  "title": "Gestión de usuarios",
+  "schemaVersion": "1.0",
+  "configurationVersion": 1,
+  "layout": { "id": "root", "type": "PAGE", "properties": {}, "children": [] }
+}
+```
+
+### 5.2 Nodo UI
+
+- Campos: `id`, `type`, `properties?`, `children?`, `action?`, `dataSource?`.
+- `id` único por vista (validado en backend).
+- `type` debe estar registrado en `ComponentRegistry`.
+- Sin HTML/JS/código ejecutable.
+
+### 5.3 ActionDefinition
+
+```json
+{ "type": "API|OPEN_MODAL|CLOSE_MODAL|REFRESH_DATA|NAVIGATE|COPY_CONFIG|DOWNLOAD_CONFIG", "endpoint": "...", "method": "POST", "targetId": "modal-id", "confirm": "..." }
+```
+
+- `OPEN_MODAL` / `CLOSE_MODAL`: usan `targetId`.
+- `API`: usa `endpoint`/`method`; soporta `{id}` resuelto con la fila activa; `confirm` opcional.
+- `REFRESH_DATA`: recarga tablas.
+- `NAVIGATE`: cambia vista por `targetViewId`.
+- `COPY_CONFIG`: copia `row.configuration` (JSON string) al portapapeles; `DOWNLOAD_CONFIG` lo descarga como `{viewId}.json`; ambas usan la fila como payload y muestran un toast.
+
+### 5.4 DataSourceDefinition
+
+```json
+{ "id": "users", "endpoint": "/api/v1/users", "method": "GET" }
+```
+
+### 5.5 Componentes registrados
+
+`PAGE`, `TEXT`, `BUTTON`, `INPUT`, `TEXTAREA`, `SELECT`, `CHECKBOX`, `TABLE`, `FORM`, `MODAL`, `CONFIRM_MODAL`, `DROPDOWN`.
+
+- `SELECT`: opciones estáticas (`options`) o remotas por `properties.dataSource` (`endpoint`, `valueField`, `labelField|labelTemplate`); soporta `multiple`.
+- `TABLE`: `columns`, `dataSource`, `rowActions[]` (`label`, `icon`, `variant`, `action`); `menu?` (renderiza `rowActions` como menú desplegable por fila), `filterable?` (filtro client-side con botón `×` para limpiar), `rowClick?` (acción ejecutada al hacer clic en cualquier celda de la fila; el clic en la celda de acciones no la dispara); cadenas >80 chars se truncan con `title`.
+- `MODAL`: `title`, `editTitle?`, `description?`, `icon?`; cierre por X/Cancelar/Esc (sin cierre por click fuera).
+- `CONFIRM_MODAL`: `title` (obligatorio), `icon?`, `description?`, `confirmLabel?`, `cancelLabel?`, `variant?` (`danger|primary`); `children` arbitrarios (INPUT/CHECKBOX/TEXT/BUTTON…) con `FormContext`; `action` se ejecuta al confirmar; sin cierre por backdrop ni Esc. Encabezado con icono + título centrados verticalmente; la descripción se muestra **entre las dos líneas** (debajo del separador del título y encima de los botones).
+- `FORM`: `submitLabel`, `action` API; en edición usa fila activa del contexto (`PUT /{id}`), en alta `POST`; si el `endpoint` contiene `{id}` se resuelve con la fila activa y se respeta el `method` declarado (usado por clonar); bloquea el submit si hay campos obligatorios vacíos o errores de validación; muestra el `detail`/`errors` del `ProblemDetail` devuelto por el backend; al precargar formatea los `TEXTAREA` con `formatToggle` según el valor inicial del switch; el `CHECKBOX` con `variant: "switch"` ocupa una columna simple (para ir a la derecha de otro campo) y el resto de `CHECKBOX` mantienen ancho completo.
+- `TEXTAREA`: `name`, `label` (obligatorios), `rows?`, `placeholder?`, `readOnly?`, `formatToggle?`; con `json: true` valida en **cada cambio** (`JSON.parse` + Zod `viewConfigurationSchema` cuando `jsonSchema: "view"`) y en submit; el mensaje de error muestra un ícono `×` al inicio; muestra **numeración de líneas** (lectura y edición) sincronizada con el scroll y **marca en el gutter la línea del error** con un ícono `×` (sintaxis → `position`/`line` del parser o última línea; estructura Zod → clave inicial del `path`; sin línea determinable → línea 1); **barra de estado** debajo del textarea (solo `json`) con botón de búsqueda e indicador **`Ln x, Col y`** de la posición del cursor; **widget de búsqueda flotante** (esquina superior derecha): input + `↑`/`↓` para recorrer coincidencias (contador `i/n`), `Enter` siguiente / `Shift+Enter` anterior, `Esc` cierra; al navegar el textarea toma foco y la coincidencia queda **seleccionada visible** y centrada en el scroll (si el foco sigue en el textarea y la selección coincide con la coincidencia actual, `Enter` avanza en vez de insertar salto); funciona en lectura y edición; `readOnly` toma el valor de `activeRow` fuera de un `FORM` (modal de vista) y, si es `json`, muestra switch **Mostrar JSON** (`FORMATTED`/`RAW`); `formatToggle` = nombre de campo booleano que reformatea el valor (pretty/minified) al cambiar el switch en formularios (revalida y reubica la línea de error); fondos con `dark:` en todas las variantes (normal/error/solo lectura).
+- `DROPDOWN`: `items[]` (`label` obligatorio salvo `{ "separator": true }`, `icon?`, `variant?`, `action`); menú desplegable reutilizable (`DropdownMenu`) con separadores y sombra destacada (`shadow-2xl` + `ring`); se posiciona con `fixed` respecto al viewport (escapa del `overflow` de la tabla, no hace crecer la tabla), se voltea hacia arriba si no cabe abajo, se ajusta al margen del viewport y cierra con click fuera, scroll o resize.
+- `CHECKBOX`: `variant: "switch"` renderiza un switch (on/off) con etiqueta de estado `FORMATTED`/`RAW`.
+- `BUTTON`: `label`, `variant`, `icon`, `action`.
+
+## 6. Módulos y modelo de dominio
+
+### 6.1 Dominio (sin JPA)
+
+- `User(id, firstName, lastName, email, active, createdAt, role, password)`
+- `Product(id, name, description, price, stock)` **sin relación con usuario**.
+- `Order(id, orderNumber, orderDate, status, total, userId, productIds)`
+
+### 6.2 Relaciones de persistencia (definitivas)
+
+- **Usuario 1 — 0..*** Órdenes: `OrderEntity.user` `@ManyToOne(optional=false)` + `@JoinColumn(user_id)`.
+- **Orden 1..* — *..*** Productos: `OrderEntity.products` `@ManyToMany` con tabla join `order_products(order_id, product_id)`.
+- **Producto**: entidad independiente; no tiene FK a usuario.
+
+### 6.3 Reglas
+
+- Modelos de dominio y puertos sin anotaciones JPA.
+- Entidades JPA separadas en adaptador de persistencia.
+- Repositorios de dominio = interfaces; implementación JPA en adapters.
+- `UserResponse` no expone `password`.
+
+## 7. API REST (actual)
+
+Base: `/api/v1`
+
+| Endpoint | Método | Propósito |
+|---|---|---|
+| `/ui/views/{viewId}` | GET | Config UI publicada/validada |
+| `/ui/admin/configurations` | GET | Listar configuraciones (resumen + JSON) |
+| `/ui/admin/configurations` | POST | Crear configuración (body: `module`, `configuration` = string JSON) |
+| `/ui/admin/configurations/{id}` | PUT | Editar configuración en lugar (misma versión) |
+| `/ui/admin/configurations/{id}` | DELETE | Eliminar configuración (404 si no existe) |
+| `/ui/admin/configurations/{id}/clone` | POST | Clonar a otro `targetViewId` (body: `targetViewId`) |
+| `/users` | GET/POST | Listar/crear usuarios |
+| `/users/{id}` | PUT/DELETE | Editar/eliminar usuario |
+| `/products` | GET/POST | Listar/crear productos |
+| `/products/{id}` | PUT/DELETE | Editar/eliminar producto |
+| `/orders` | GET/POST | Listar/crear órdenes |
+| `/orders/{id}` | PUT/DELETE | Editar/eliminar orden |
+
+- El admin parsea el string `configuration` con Jackson en el controller y valida con `ConfigurationValidationService` antes de persistir (errores → 400 `ProblemDetail` con `errors[]`).
+- Errores: `ProblemDetail` (`ApiExceptionHandler`).
+- CORS habilitado para frontend local.
+
+## 8. Frontend: comportamiento definitivo
+
+- `DynamicRenderer` recursivo resuelve por `componentRegistry`; componente desconocido => fallback visible.
+- `SduiContext` maneja `openModals`, `refreshKey`, `activeRow`, `executeAction`, `showToast`.
+- `Table` ejecuta `rowActions` pasando la fila como payload; se refresca por `refreshKey`.
+- `Table`: booleanos se renderizan como ícono verde `fa-circle-check` (`true`) y rojo `fa-circle-xmark` (`false`); `rowActions` pasan la fila como payload; con `menu: true` usa `DropdownMenu` (cierra con click fuera, admite separadores) y con `filterable: true` muestra filtro client-side; `rowClick` abre la acción indicada (p. ej. ver la configuración) con un solo clic en la fila.
+- `Form` precarga valores desde `activeRow` en edición; convierte tipos (number/datetime/multi-select) antes de enviar; valida obligatorios/JSON en submit; resuelve `{id}` en endpoints con template y muestra errores del servidor (`detail`/`errors`).
+- `Modal` no cierra por backdrop; cierra por `X`, botón cancelar o `Esc`.
+- `CONFIRM_MODAL` reemplaza `window.confirm` nativo: botones Eliminar de tabla abren el modal (fila activa como contexto), Confirmar ejecuta la `action` (p. ej. `DELETE /{id}`) y Cancelar/X cierran; errores se muestran dentro del modal.
+- Acciones `API` resuelven `{id}` con la fila activa (`activeRow`); ya no existe `window.confirm`/alert nativo en ningún flujo.
+- `COPY_CONFIG` / `DOWNLOAD_CONFIG`: copian/descargan el JSON de la fila con toast de confirmación.
+- Modal de vista (`admin-config-view-modal`): `TEXTAREA` `readOnly` que muestra el JSON con switch local **Mostrar JSON** (Formateado/Raw); se abre con clic en la fila o con "Ver" del menú.
+- Sidebar colapsable: marca siempre visible; control de colapso en borde derecho del sidebar.
+- Dark/light: default según `prefers-color-scheme`, toggle manual persistido en `localStorage`.
+
+## 9. Persistencia UI
+
+- Tabla: `ui_configurations` (entidad `UiConfigurationEntity`), columna `source` (`SEED`/`ADMIN`; las filas antiguas sin valor se leen como `SEED`).
+- Puerto: `UiConfigurationPort` (`findPublishedByViewId`, `save`, `findAll`, `findById`, `findLatestByViewId`, `insert`, `update`, `deleteById`).
+- Adapter: `UiConfigurationJpaAdapter` (Jackson `ObjectMapper`); `insert` calcula `configurationVersion` = máxima + 1 por `viewId`; `update` edita en lugar.
+- Seed: `UiSeedConfig` publica 4 vistas demo (`users-page`, `products-page`, `orders-page`, `admin-configs-page`); si la vista ya existe y el JSON cambió, republica con `configurationVersion + 1`; **si la última versión de la vista tiene `source = ADMIN`, el seed la salta** (no pisa ediciones del admin).
+
+**Nota operativa:** el seed compara el layout publicado vs. el seed; si difieren, republica automáticamente (no requiere limpiar BD a mano). La BD la administra el usuario (`application.properties` no se toca).
+
+## 10. Validación y seguridad
+
+- Backend: validación de propiedades por componente + validación de árbol (ids únicos, tipos registrados, acción/form básicos).
+- Frontend: Zod valida la `ViewConfiguration` antes de renderizar.
+- No se ejecuta código desde JSON; acciones limitadas a catálogo.
+- Confirmación en acciones destructivas mediante componente `CONFIRM_MODAL` (sin alertas nativas).
+- No tocar `backend/src/main/resources/application.properties`.
+
+## 11. Verificación ejecutada
+
+- Backend: `cd backend && ./mvnw -q -DskipTests compile` — **OK**.
+- Frontend: `cd frontend && npm run build` — **OK**.
+- Smoke test runtime (arranque real + MySQL del usuario):
+  - `GET /api/v1/ui/admin/configurations` → 200 con las 4 vistas seed (`source=SEED`).
+  - `GET /api/v1/ui/views/admin-configs-page` → 200.
+  - `POST` con JSON malformado → 400; `POST` con tipo de componente no registrado → 400 con `errors[]`.
+  - `POST` válida → fila `source=ADMIN` creada; `POST /{id}/clone` → nueva vista `ADMIN` versión 1; `PUT /{id}` → edición en lugar y `GET /ui/views/{viewId}` sirve la versión editada; `DELETE` → 200 y segundo `DELETE` → 404.
+  - Nuevo layout del seed (rowClick, menú Ver, separador, modal vista, switch de formato) → `POST` de validación 200 + `viewConfigurationSchema` Zod **OK** (fila temporal creada y eliminada).
+  - Filas de prueba eliminadas; BD de vuelta a las 4 vistas seed.
+
+## 12. Pendientes / evolución recomendada
+
+1. Maven multi-módulo real (`core/components/adapters/modules/application`).
+2. NetworkNT JSON Schema + versionado formal de contrato.
+3. CRUD genérico controlado `/api/v1/data/{model}` con allowlist/metadata.
+4. Flyway/migraciones versionadas (cuando se defina estrategia de BD).
+5. AuthN/AuthZ backend (Spring Security) y permisos por acción/modelo.
+6. Tests automatizados (validación config, adapters, flujo UI) y CI.

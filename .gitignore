@@ -1,0 +1,25 @@
+# ── SO ──────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── IDE / editores ──────────────────────────────────
+.idea/
+.vscode/
+*.swp
+*~
+
+# ── Logs ────────────────────────────────────────────
+logs/
+*.log
+
+# ── Entorno ─────────────────────────────────────────
+.env
+.env.*
+*.local
+
+# ── Credenciales locales (no subir al repo) ─────────
+# Contienen el password local de MySQL; crear una copia
+# sin secretos (p. ej. application.properties.example) si
+# se necesita versionar la configuración.
+backend/src/main/resources/application.properties
+comandosDockers.md
