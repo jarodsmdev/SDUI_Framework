@@ -13,8 +13,8 @@ logs/
 *.log
 
 # ── Entorno ─────────────────────────────────────────
-# .env contiene secretos reales (no versionar);
-# versionar .envExample como template.
+# backend/.env contiene secretos reales (no versionar);
+# versionar backend/.envExample como template.
 .env
 .env.*
 *.local

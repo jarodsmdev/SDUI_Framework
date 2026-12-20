@@ -3,7 +3,6 @@ package com.lbriones.sui;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.stream.Stream;
 
 import org.slf4j.Logger;
@@ -22,30 +21,24 @@ public class SuiApplication {
 	}
 
 	/**
-	 * Carga `.env` como system properties antes de arrancar Spring, para resolver
-	 * los placeholders de application.properties (DB_HOST, DB_PORT, DB_DATABASE,
-	 * DB_USERNAME, DB_PASSWORD). Se leen todos los candidatos (backend/.env y
-	 * .env en la raíz del repo); en claves repetidas gana el primero. Las
-	 * variables de entorno del sistema tienen prioridad y no se sobreescriben.
+	 * Carga `backend/.env` (relativo al CWD, backend/) como system properties
+	 * antes de arrancar Spring, para resolver los placeholders de
+	 * application.properties (DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME,
+	 * DB_PASSWORD). Las variables de entorno del sistema tienen prioridad y no
+	 * se sobreescriben.
 	 */
 	private static void loadDotenv() {
-		int files = 0;
-		int entries = 0;
-		for (Path candidate : List.of(Path.of(".env"), Path.of("..", ".env"))) {
-			if (!Files.isRegularFile(candidate)) {
-				continue;
-			}
-			try (Stream<String> lines = Files.lines(candidate)) {
-				files++;
-				entries += lines.mapToInt(SuiApplication::loadDotenvLine).sum();
-			} catch (IOException e) {
-				log.error("No se pudo leer {}: {}", candidate, e.getMessage());
-			}
+		Path env = Path.of(".env");
+		if (!Files.isRegularFile(env)) {
+			log.warn("No se encontró .env en {} (usando variables de entorno del sistema; ver backend/.envExample)",
+					env.toAbsolutePath().getParent());
+			return;
 		}
-		if (files > 0) {
-			log.info(".env cargado: {} archivo(s), {} variable(s)", files, entries);
-		} else {
-			log.warn("No se encontró .env (usando variables de entorno del sistema; ver .envExample)");
+		try (Stream<String> lines = Files.lines(env)) {
+			int entries = lines.mapToInt(SuiApplication::loadDotenvLine).sum();
+			log.info(".env cargado desde {}: {} variable(s)", env.toAbsolutePath(), entries);
+		} catch (IOException e) {
+			log.error("No se pudo leer {}: {}", env, e.getMessage());
 		}
 	}
 

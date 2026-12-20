@@ -215,7 +215,7 @@ Base: `/api/v1`
 - Adapter: `UiConfigurationJpaAdapter` (Jackson `ObjectMapper`); `insert` calcula `configurationVersion` = máxima + 1 por `viewId`; `update` edita en lugar.
 - Seed: `UiSeedConfig` publica 4 vistas demo (`users-page`, `products-page`, `orders-page`, `admin-configs-page`); si la vista ya existe y el JSON cambió, republica con `configurationVersion + 1`; **si la última versión de la vista tiene `source = ADMIN`, el seed la salta** (no pisa ediciones del admin).
 
-**Nota operativa:** el seed compara el layout publicado vs. el seed; si difieren, republica automáticamente (no requiere limpiar BD a mano). La BD la administra el usuario (credenciales en `.env`, ver `.envExample`; no versionar `.env`).
+**Nota operativa:** el seed compara el layout publicado vs. el seed; si difieren, republica automáticamente (no requiere limpiar BD a mano). La BD la administra el usuario (credenciales en `backend/.env`, ver `backend/.envExample`; no versionar `.env`).
 
 ## 10. Validación y seguridad
 
@@ -223,7 +223,7 @@ Base: `/api/v1`
 - Frontend: Zod valida la `ViewConfiguration` antes de renderizar.
 - No se ejecuta código desde JSON; acciones limitadas a catálogo.
 - Confirmación en acciones destructivas mediante componente `CONFIRM_MODAL` (sin alertas nativas).
-- No hardcodear credenciales en `application.properties`: usar placeholders `${DB_*}` resueltos desde `.env` (cargado por `SuiApplication`; template `.envExample` en la raíz).
+- No hardcodear credenciales en `application.properties`: usar placeholders `${DB_*}` resueltos desde `backend/.env` (cargado por `SuiApplication`; template `backend/.envExample`).
 
 ## 11. Verificación ejecutada
 
