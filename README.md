@@ -146,7 +146,7 @@ SDUI_PLATFORM/
 - **Admin de configuraciones**: crear/editar JSON con validación, clonar, descargar, copiar y eliminar con confirmación; menú por fila con separadores (Ver/Editar/Clonar/Copiar/Descargar/Eliminar).
 - **Formularios**: `Guardar` cierra el modal; `Aplicar` (`applyLabel`) envía **sin cerrar**, reformatea el JSON y refresca datos.
 - **Validación en ambos extremos**: estructura + semántica + límites de árbol en backend; Zod en frontend antes de renderizar.
-- **UX**: modo claro/oscuro, sidebar colapsable, modal/confirm sin alertas nativos, textarea JSON con formato, búsqueda y números de línea, switch sin texto ni icono quemados (todo sale del JSON), **feedback de clic en botones** (escala + ripple por defecto, configurable con `feedback`) y **toasts animados** con barra de progreso y cierre `×`.
+- **UX**: modo claro/oscuro, sidebar colapsable, modal/confirm sin alertas nativos, textarea JSON con formato, búsqueda y números de línea, switch sin texto ni icono quemados (todo sale del JSON), **feedback de clic en botones** (escala + ripple por defecto, configurable con `feedback`) y **toasts apilados** (máx. 3 + globo `+N`) animados con barra de progreso y cierre `×`.
 - **Documentación modular**: índice en este README → `docs/components/`, `docs/gui/` y `docs/referencia/` con el mismo estándar (enlaces relativos).
 
 ## Endpoints principales

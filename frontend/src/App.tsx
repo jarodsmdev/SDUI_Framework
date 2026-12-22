@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { getView } from './api/views'
 import { http } from './api/http'
 import { viewConfigurationSchema } from './schemas/view.schema'
@@ -34,6 +34,14 @@ function resolveEndpoint(template: string, row?: Record<string, unknown>): strin
 
 const TOAST_DURATION_MS = 3500
 const TOAST_EXIT_MS = 240
+const MAX_VISIBLE_TOASTS = 3
+
+interface ToastItem {
+  id: number
+  message: string
+  variant: 'success' | 'error'
+  leaving: boolean
+}
 
 function App() {
   const [viewId, setViewId] = useState(VIEWS[0].id)
@@ -45,28 +53,78 @@ function App() {
   const [openModals, setOpenModals] = useState<Record<string, boolean>>({})
   const [refreshKey, setRefreshKey] = useState(0)
   const [activeRow, setActiveRow] = useState<Record<string, unknown> | null>(null)
-  const [toast, setToast] = useState<{ id: number; message: string; variant: 'success' | 'error'; leaving: boolean } | null>(null)
-  const toastTimer = useRef<number | null>(null)
-  const toastLeaveTimer = useRef<number | null>(null)
+  const [toasts, setToasts] = useState<ToastItem[]>([])
+  const toastTimers = useRef(new Map<number, { expire: number; remove: number }>())
   const toastSeq = useRef(0)
+  const stackRef = useRef<HTMLDivElement>(null)
+  const prevTops = useRef(new Map<number, number>())
 
   const showToast = useCallback((message: string, variant: 'success' | 'error' = 'success') => {
-    if (toastTimer.current) window.clearTimeout(toastTimer.current)
-    if (toastLeaveTimer.current) window.clearTimeout(toastLeaveTimer.current)
     toastSeq.current += 1
-    setToast({ id: toastSeq.current, message, variant, leaving: false })
-    toastTimer.current = window.setTimeout(() => {
-      setToast((t) => (t ? { ...t, leaving: true } : t))
-      toastLeaveTimer.current = window.setTimeout(() => setToast(null), TOAST_EXIT_MS)
-    }, TOAST_DURATION_MS)
+    setToasts((prev) => [...prev, { id: toastSeq.current, message, variant, leaving: false }])
   }, [])
 
-  const closeToast = useCallback(() => {
-    if (toastTimer.current) window.clearTimeout(toastTimer.current)
-    if (toastLeaveTimer.current) window.clearTimeout(toastLeaveTimer.current)
-    setToast((t) => (t ? { ...t, leaving: true } : t))
-    toastLeaveTimer.current = window.setTimeout(() => setToast(null), TOAST_EXIT_MS)
+  const closeToast = useCallback((id: number) => {
+    const entry = toastTimers.current.get(id)
+    if (entry) {
+      window.clearTimeout(entry.expire)
+      window.clearTimeout(entry.remove)
+    }
+    setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, leaving: true } : t)))
+    const remove = window.setTimeout(() => {
+      toastTimers.current.delete(id)
+      setToasts((prev) => prev.filter((t) => t.id !== id))
+    }, TOAST_EXIT_MS)
+    toastTimers.current.set(id, { expire: 0, remove })
   }, [])
+
+  useEffect(() => {
+    toasts.slice(0, MAX_VISIBLE_TOASTS).forEach((t) => {
+      if (t.leaving || toastTimers.current.has(t.id)) return
+      const expire = window.setTimeout(() => {
+        setToasts((prev) => prev.map((x) => (x.id === t.id ? { ...x, leaving: true } : x)))
+        const remove = window.setTimeout(() => {
+          toastTimers.current.delete(t.id)
+          setToasts((prev) => prev.filter((x) => x.id !== t.id))
+        }, TOAST_EXIT_MS)
+        const entry = toastTimers.current.get(t.id)
+        if (entry) entry.remove = remove
+        else toastTimers.current.set(t.id, { expire: 0, remove })
+      }, TOAST_DURATION_MS)
+      toastTimers.current.set(t.id, { expire, remove: 0 })
+    })
+  }, [toasts])
+
+  useEffect(() => () => {
+    toastTimers.current.forEach((entry) => {
+      window.clearTimeout(entry.expire)
+      window.clearTimeout(entry.remove)
+    })
+    toastTimers.current.clear()
+  }, [])
+
+  useLayoutEffect(() => {
+    const container = stackRef.current
+    if (!container) return
+    const next = new Map<number, number>()
+    for (const child of Array.from(container.children)) {
+      const el = child as HTMLElement
+      const rawId = el.dataset.toastId
+      if (rawId === undefined) continue
+      const id = Number(rawId)
+      const top = el.offsetTop
+      next.set(id, top)
+      const prev = prevTops.current.get(id)
+      if (prev === undefined || prev === top || el.classList.contains('sdui-toast-out')) continue
+      const delta = prev - top
+      el.getAnimations().forEach((animation) => animation.cancel())
+      el.animate([{ transform: `translateY(${delta}px)` }, { transform: 'translateY(0px)' }], {
+        duration: 280,
+        easing: 'cubic-bezier(0.21, 1.02, 0.73, 1)',
+      })
+    }
+    prevTops.current = next
+  })
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -300,23 +358,36 @@ function App() {
           </main>
         </div>
 
-        {toast ? (
-          <div key={toast.id} className={`fixed bottom-6 right-6 z-[60] flex items-center gap-2.5 overflow-hidden rounded-xl border px-4 py-3 text-sm font-medium text-white shadow-xl ${toast.variant === 'error' ? 'border-rose-700 bg-rose-900 dark:border-rose-600 dark:bg-rose-950' : 'border-slate-700 bg-slate-900 dark:border-slate-600 dark:bg-slate-800'} ${toast.leaving ? 'sdui-toast-out' : 'sdui-toast-in'}`} role="status">
-            <i className={`fa-solid ${toast.variant === 'error' ? 'fa-circle-exclamation text-rose-400' : 'fa-circle-check text-emerald-400'}`} aria-hidden="true" />
-            <span>{toast.message}</span>
-            <button
-              type="button"
-              onClick={closeToast}
-              aria-label="Cerrar notificación"
-              className="-mr-1 ml-1 rounded-md p-1 text-white/50 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-            >
-              <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
-            </button>
-            <span
-              aria-hidden="true"
-              className={`absolute inset-x-0 bottom-0 h-[3px] ${toast.variant === 'error' ? 'bg-rose-400' : 'bg-emerald-400'} sdui-toast-progress`}
-              style={{ animationDuration: `${TOAST_DURATION_MS}ms`, animationPlayState: toast.leaving ? 'paused' : 'running' }}
-            />
+        {toasts.length > 0 ? (
+          <div ref={stackRef} className="fixed bottom-6 right-6 z-[60] flex flex-col items-end gap-2.5">
+            {toasts.slice(0, MAX_VISIBLE_TOASTS).map((t) => (
+              <div key={t.id} data-toast-id={t.id} className={`relative flex items-center gap-2.5 overflow-hidden rounded-xl border px-4 py-3 text-sm font-medium text-white shadow-xl ${t.variant === 'error' ? 'border-rose-700 bg-rose-900 dark:border-rose-600 dark:bg-rose-950' : 'border-slate-700 bg-slate-900 dark:border-slate-600 dark:bg-slate-800'} ${t.leaving ? 'sdui-toast-out' : 'sdui-toast-in'}`} role="status">
+                <i className={`fa-solid ${t.variant === 'error' ? 'fa-circle-exclamation text-rose-400' : 'fa-circle-check text-emerald-400'}`} aria-hidden="true" />
+                <span>{t.message}</span>
+                <button
+                  type="button"
+                  onClick={() => closeToast(t.id)}
+                  aria-label="Cerrar notificación"
+                  className="-mr-1 ml-1 rounded-md p-1 text-white/50 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                >
+                  <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
+                </button>
+                <span
+                  aria-hidden="true"
+                  className={`absolute inset-x-0 bottom-0 h-[3px] ${t.variant === 'error' ? 'bg-rose-400' : 'bg-emerald-400'} sdui-toast-progress`}
+                  style={{ animationDuration: `${TOAST_DURATION_MS}ms`, animationPlayState: t.leaving ? 'paused' : 'running' }}
+                />
+              </div>
+            ))}
+            {toasts.length > MAX_VISIBLE_TOASTS ? (
+              <div
+                className="sdui-toast-in rounded-full border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-semibold tabular-nums text-white shadow-xl dark:border-slate-600 dark:bg-slate-800"
+                role="status"
+                aria-label={`${toasts.length - MAX_VISIBLE_TOASTS} notificaciones pendientes`}
+              >
+                +{toasts.length - MAX_VISIBLE_TOASTS}
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
