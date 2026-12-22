@@ -129,7 +129,11 @@ SDUI_PLATFORM/
 │       ├── schemas/                  # esquemas Zod de configuración
 │       ├── types/                    # contratos TypeScript
 │       └── App.tsx                   # shell, tema, sidebar, toasts, executeAction
-├── docs/DOCUMENTO_TECNICO.md         # estado técnico definitivo del PoC
+├── docs/
+│   ├── DOCUMENTO_TECNICO.md         # estado técnico definitivo del PoC
+│   ├── components/                  # doc de cada componente SDUI (12 archivos)
+│   ├── gui/                         # shell de la app: navbar, toast
+│   └── referencia/                  # tipos de datos registrados, iconos
 └── AGENTS.md                         # arquitectura y guía de implementación
 ```
 
@@ -139,9 +143,11 @@ SDUI_PLATFORM/
 - **Catálogo de componentes** en backend (contratos + validadores) y frontend (registry con fallback para tipos desconocidos).
 - **Acciones controladas**: `API`, `NAVIGATE`, `OPEN_MODAL`, `CLOSE_MODAL`, `REFRESH_DATA`, `COPY_CONFIG`, `DOWNLOAD_CONFIG`; con `successMessage` opcional y toasts de éxito/error.
 - **CRUD de módulo** para `users`, `products` y `orders`, más casos no-CRUD (clonar configuración).
-- **Admin de configuraciones**: crear/editar JSON con validación, clonar, descargar, copiar y eliminar con confirmación.
+- **Admin de configuraciones**: crear/editar JSON con validación, clonar, descargar, copiar y eliminar con confirmación; menú por fila con separadores (Ver/Editar/Clonar/Copiar/Descargar/Eliminar).
+- **Formularios**: `Guardar` cierra el modal; `Aplicar` (`applyLabel`) envía **sin cerrar**, reformatea el JSON y refresca datos.
 - **Validación en ambos extremos**: estructura + semántica + límites de árbol en backend; Zod en frontend antes de renderizar.
-- **UX**: modo claro/oscuro, sidebar colapsable, modal/confirm sin alertas nativos, textarea JSON con formato, búsqueda y números de línea.
+- **UX**: modo claro/oscuro, sidebar colapsable, modal/confirm sin alertas nativos, textarea JSON con formato, búsqueda y números de línea, switch sin texto ni icono quemados (todo sale del JSON), **feedback de clic en botones** (escala + ripple por defecto, configurable con `feedback`) y **toasts animados** con barra de progreso y cierre `×`.
+- **Documentación modular**: índice en este README → `docs/components/`, `docs/gui/` y `docs/referencia/` con el mismo estándar (enlaces relativos).
 
 ## Endpoints principales
 
@@ -154,7 +160,47 @@ SDUI_PLATFORM/
 | `GET/POST` | `/api/v1/{users\|products\|orders}` | Listar / crear registros |
 | `PUT/DELETE` | `/api/v1/{users\|products\|orders}/{id}` | Editar / eliminar registro |
 
+## Componentes SDUI
+
+Catálogo de componentes que el backend valida y el frontend renderiza. Cada componente tiene su propia documentación con **qué es, para qué sirve, propiedades, valores aceptados y ejemplos**. Los enlaces son relativos al archivo `README.md`, por lo que funcionan desde cualquier ubicación del repositorio:
+
+| Componente | Descripción | Documentación |
+|---|---|---|
+| `PAGE` | Contenedor raíz de la vista (título + descripción) | [docs/components/page.md](docs/components/page.md) |
+| `TEXT` | Texto estático (título, subtítulo o cuerpo) | [docs/components/text.md](docs/components/text.md) |
+| `BUTTON` | Botón con acción declarativa | [docs/components/button.md](docs/components/button.md) |
+| `INPUT` | Campo de entrada (texto, email, número, fecha, ...) | [docs/components/input.md](docs/components/input.md) |
+| `TEXTAREA` | Campo multilinea con modo JSON (validación, numeración, búsqueda) | [docs/components/textarea.md](docs/components/textarea.md) |
+| `SELECT` | Selección simple o múltiple, estática o remota | [docs/components/select.md](docs/components/select.md) |
+| `CHECKBOX` | Casilla booleana o switch configurable | [docs/components/checkbox.md](docs/components/checkbox.md) |
+| `TABLE` | Listado tabular con columnas, filtro y acciones por fila | [docs/components/table.md](docs/components/table.md) |
+| `FORM` | Formulario con envío (`Guardar`) y `Aplicar` controlados | [docs/components/form.md](docs/components/form.md) |
+| `MODAL` | Diálogo overlay con hijos arbitrarios | [docs/components/modal.md](docs/components/modal.md) |
+| `CONFIRM_MODAL` | Diálogo de confirmación que ejecuta una acción | [docs/components/confirm-modal.md](docs/components/confirm-modal.md) |
+| `DROPDOWN` | Menú desplegable reutilizable | [docs/components/dropdown.md](docs/components/dropdown.md) |
+
+> Estándar de cada documento: `Qué es y para qué sirve` → `Propiedades` (tabla: tipo, requerido, default) → `Valores aceptados` → `Ejemplos` (JSON listo para pegar) → `Notas`.
+
+## Plataforma (GUI)
+
+Piezas del **shell de la aplicación** implementadas en el frontend: no se describen en el JSON de las vistas, pero son parte del estándar visual y de interacción de la plataforma:
+
+| Elemento | Descripción | Documentación |
+|---|---|---|
+| `navbar` | Sidebar con secciones + header sticky (breadcrumb, título, selector móvil, tema, colapso) | [docs/gui/navbar.md](docs/gui/navbar.md) |
+| `toast` | Notificación flotante de resultado de acciones (éxito/error, barra de progreso, cierre) | [docs/gui/toast.md](docs/gui/toast.md) |
+
+## Referencia
+
+Contratos de datos y convenciones transversales que aplican a todos los componentes y vistas:
+
+| Documento | Descripción | Documentación |
+|---|---|---|
+| Tipos de datos registrados | Contratos SDUI (`ViewConfiguration`, `UiNode`, `ActionDefinition`, `DataSourceDefinition`, registro BD) + modelos de negocio (`User`, `Product`, `Order`) con endpoints y enums | [docs/referencia/tipos-de-datos.md](docs/referencia/tipos-de-datos.md) |
+| Iconos | Convención Font Awesome 6: propiedad `icon`, formato `fa-solid fa-*` y catálogo en uso | [docs/referencia/iconos.md](docs/referencia/iconos.md) |
+
 ## Documentación
 
+- **Índice**: esta página — [Componentes SDUI](#componentes-sdui), [Plataforma (GUI)](#plataforma-gui) y [Referencia](#referencia).
 - **[docs/DOCUMENTO_TECNICO.md](docs/DOCUMENTO_TECNICO.md)** — estado técnico definitivo: contratos SDUI, API, comportamiento del frontend y verificación.
 - **[AGENTS.md](AGENTS.md)** — arquitectura completa, reglas obligatorias y guía para continuar el desarrollo.

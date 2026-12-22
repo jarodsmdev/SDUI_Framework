@@ -3,6 +3,7 @@ import type { ComponentRenderProps } from '../../types/sdui';
 import { viewConfigurationSchema } from '../../schemas/view.schema';
 import { useFormContext } from './FormContext';
 import { useSdui } from './SduiContext';
+import { fieldLabel, searchNavButton } from './styles';
 
 export type TextareaValidation = {
   message: string | null;
@@ -230,7 +231,7 @@ export function Textarea({ node }: ComponentRenderProps) {
 
   return (
     <label className="block md:col-span-2">
-      <span className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
+      <span className={fieldLabel}>
         {label}
         {required ? <span className="ml-1 text-rose-500">*</span> : null}
       </span>
@@ -247,7 +248,7 @@ export function Textarea({ node }: ComponentRenderProps) {
             <span className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${pretty ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'}`} aria-hidden="true">
               <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${pretty ? 'translate-x-[18px]' : 'translate-x-[2px]'}`} />
             </span>
-            <span className="w-[76px] text-right">{pretty ? 'FORMATTED' : 'RAW'}</span>
+            <span className="min-w-[76px] text-right">{pretty ? (typeof p.onLabel === 'string' ? p.onLabel : '') : (typeof p.offLabel === 'string' ? p.offLabel : '')}</span>
           </button>
         </div>
       ) : null}
@@ -346,7 +347,7 @@ export function Textarea({ node }: ComponentRenderProps) {
               type="button"
               onClick={() => goToMatch(matchIndex - 1)}
               aria-label="Coincidencia anterior"
-              className="rounded p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+              className={searchNavButton}
             >
               <i className="fa-solid fa-chevron-up text-[10px]" aria-hidden="true" />
             </button>
@@ -354,7 +355,7 @@ export function Textarea({ node }: ComponentRenderProps) {
               type="button"
               onClick={() => goToMatch(matchIndex + 1)}
               aria-label="Coincidencia siguiente"
-              className="rounded p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+              className={searchNavButton}
             >
               <i className="fa-solid fa-chevron-down text-[10px]" aria-hidden="true" />
             </button>
@@ -365,7 +366,7 @@ export function Textarea({ node }: ComponentRenderProps) {
               type="button"
               onClick={() => setSearchOpen(false)}
               aria-label="Cerrar búsqueda"
-              className="rounded p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-slate-200"
+              className={searchNavButton}
             >
               <i className="fa-solid fa-xmark text-[10px]" aria-hidden="true" />
             </button>

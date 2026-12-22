@@ -69,9 +69,12 @@ public class UiSeedConfig {
                                                 Map.of("key", "createdAt", "label", "Fecha de alta"),
                                                 Map.of("key", "role", "label", "Rol")
                                         ),
+                                        "filterable", true,
+                                        "dropdownMenu", true,
                                         "rowActions", List.of(
                                                 Map.of("label", "Editar", "icon", "fa-solid fa-pen", "variant", "secondary",
                                                         "action", Map.of("type", "OPEN_MODAL", "targetId", "users-create-modal")),
+                                                Map.of("separator", true),
                                                 Map.of("label", "Eliminar", "icon", "fa-solid fa-trash", "variant", "danger",
                                                         "action", Map.of("type", "OPEN_MODAL", "targetId", "users-delete-modal"))
                                         )
@@ -300,7 +303,7 @@ public class UiSeedConfig {
                                         "description", "Solo lectura. Usa Copiar o Descargar desde el menú para exportarla."),
                                 List.of(
                                         new UiNode("admin-config-view-text", "TEXTAREA",
-                                                Map.of("name", "configuration", "label", "Configuración JSON", "readOnly", true, "json", true, "rows", 20),
+                                                Map.of("name", "configuration", "label", "Configuración JSON", "readOnly", true, "json", true, "rows", 20, "onLabel", "FORMATTED", "offLabel", "RAW"),
                                                 null, null, null),
                                         new UiNode("admin-config-view-close", "BUTTON",
                                                 Map.of("label", "Cerrar", "variant", "secondary", "icon", "fa-solid fa-xmark", "htmlType", "button"),
@@ -318,7 +321,7 @@ public class UiSeedConfig {
                                                 Map.of("submitLabel", "Guardar configuración", "applyLabel", "Aplicar"),
                                                 List.of(
                                                         new UiNode("module", "INPUT", Map.of("name", "module", "label", "Módulo", "placeholder", "users / products / orders / admin", "inputType", "TEXT", "required", true), null, null, null),
-                                                        new UiNode("formatJson", "CHECKBOX", Map.of("name", "formatJson", "label", "Mostrar JSON", "variant", "switch", "defaultValue", true), null, null, null),
+                                                        new UiNode("formatJson", "CHECKBOX", Map.of("name", "formatJson", "label", "Mostrar JSON", "variant", "switch", "defaultValue", true, "onLabel", "FORMATTED", "offLabel", "RAW", "icon", "fa-solid fa-code"), null, null, null),
                                                         new UiNode("configuration", "TEXTAREA", Map.of("name", "configuration", "label", "Configuración JSON", "placeholder", "{ \"viewId\": \"...\", \"schemaVersion\": \"1.0\", \"layout\": { ... } }", "required", true, "json", true, "jsonSchema", "view", "rows", 18, "formatToggle", "formatJson"), null, null, null)
                                                 ),
                                                 new ActionDefinition("API", "admin.configs.save", "/api/v1/ui/admin/configurations", "POST", null, null, null, null, null),

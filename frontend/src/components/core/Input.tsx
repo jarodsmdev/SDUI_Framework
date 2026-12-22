@@ -1,5 +1,6 @@
 import type { ComponentRenderProps } from '../../types/sdui';
 import { useFormContext } from './FormContext';
+import { fieldLabel } from './styles';
 
 export function Input({ node }: ComponentRenderProps) {
   const form = useFormContext();
@@ -19,7 +20,7 @@ export function Input({ node }: ComponentRenderProps) {
 
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
+      <span className={fieldLabel}>
         {label}
         {required ? <span className="ml-1 text-rose-500">*</span> : null}
       </span>

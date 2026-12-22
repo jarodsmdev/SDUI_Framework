@@ -1,5 +1,7 @@
 import type { ComponentRenderProps } from '../../types/sdui';
 import { useFormContext } from './FormContext';
+import { iconClass } from './icons';
+import { fieldLabel } from './styles';
 
 export function Checkbox({ node }: ComponentRenderProps) {
   const form = useFormContext();
@@ -10,9 +12,13 @@ export function Checkbox({ node }: ComponentRenderProps) {
   const isSwitch = String(p.variant ?? '') === 'switch';
 
   if (isSwitch) {
+    const onLabel = typeof p.onLabel === 'string' ? p.onLabel : undefined;
+    const offLabel = typeof p.offLabel === 'string' ? p.offLabel : undefined;
+    const icon = iconClass(p.icon);
+    const stateText = checked ? onLabel : offLabel;
     return (
       <label className="block">
-        <span className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">{label}</span>
+        <span className={fieldLabel}>{label}</span>
         <button
           type="button"
           role="switch"
@@ -24,11 +30,13 @@ export function Checkbox({ node }: ComponentRenderProps) {
             <span className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${checked ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700'}`} aria-hidden="true">
               <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-[18px]' : 'translate-x-[2px]'}`} />
             </span>
-            <span className={`text-xs font-semibold tracking-wide ${checked ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}>
-              {checked ? 'FORMATTED' : 'RAW'}
-            </span>
+            {stateText ? (
+              <span className={`text-xs font-semibold tracking-wide ${checked ? 'text-blue-600 dark:text-blue-400' : 'text-slate-500 dark:text-slate-400'}`}>
+                {stateText}
+              </span>
+            ) : null}
           </span>
-          <i className="fa-solid fa-code text-xs text-slate-400 dark:text-slate-500" aria-hidden="true" />
+          {icon ? <i className={`${icon} text-xs text-slate-400 dark:text-slate-500`} aria-hidden="true" /> : null}
         </button>
       </label>
     );

@@ -46,7 +46,7 @@ El PoC debe demostrar **genericidad** (no una arquitectura de usuarios disfrazad
 
 - Core con contratos y motores base.
 - Catálogo de componentes SDUI en backend (contratos/propiedades/validadores) y frontend (registry).
-- Configuraciones UI en JSON **persistidas en BD** (H2 en PoC) detrás de un puerto.
+- Configuraciones UI en JSON **persistidas en BD** (MySQL en PoC) detrás de un puerto.
 - 3 módulos de negocio de ejemplo: `users`, `products`, `orders` (modelos/validadores/repositorios/configs UI distintos).
 - CRUD base controlado por metadatos/permisos/operaciones permitidas (no CRUD universal inseguro).
 - Flujo end-to-end: JSON en BD -> validación -> API UI -> Zod -> DynamicRenderer -> acciones controladas -> API negocio -> persistencia.
@@ -63,27 +63,25 @@ Los módulos de ejemplo son casos de demostración; el objetivo es el framework.
 |---|---|
 | Java 17 | Lenguaje principal |
 | Spring Boot 4.0.11 (verificado en `backend/pom.xml`) | Framework principal / ensamblaje |
-| Maven | Build multi-módulo |
+| Maven | Build (módulo único; objetivo multi-módulo) |
 | Spring Web | API REST |
 | Spring Data JPA | Adaptador de persistencia (no dependencia del core) |
-| Hibernate | ORM del adaptador JPA |
-| H2 | Base de datos PoC |
-| Flyway | Migraciones |
-| Jackson | Serialización/deserialización JSON (detrás de abstracción) |
-| NetworkNT JSON Schema Validator | Validación estructural JSON |
-| MapStruct | Mapeos en adaptadores |
+| Hibernate | ORM del adaptador JPA (`ddl-auto` crea el esquema) |
+| MySQL 8 | Base de datos PoC (contenedor Docker) |
+| Jackson | Serialización/deserialización JSON (`ObjectMapper` en controller/adaptador) |
 | Lombok | Reducción de boilerplate |
 | SLF4J + Logback | Logging |
 | Spring Validation / Jakarta Validation | Validación estructural de entrada |
-| Springdoc OpenAPI | Documentación API |
-| JUnit 5 + Mockito | Pruebas |
+| JUnit 5 + Mockito | Pruebas (dependencias de test; suite pendiente de escribir) |
+
+**No usado en el PoC (evolución):** H2, Flyway, NetworkNT JSON Schema, MapStruct, Springdoc OpenAPI — ver `docs/DOCUMENTO_TECNICO.md` §3.1.
 
 ### Decisiones
 
 - Usar Java Records para DTOs/modelos inmutables cuando corresponda.
 - Usar Lombok donde aporte valor.
 - Core sin dependencias de JPA/Hibernate/JDBC/Mongo/Spring Data.
-- Modelos de negocio sin anotaciones JPA; usar metadatos propios del framework.
+- Modelos de negocio sin anotaciones JPA ni metadatos de framework; la configuración vive en el JSON de la vista.
 - Entidades JPA separadas del dominio/modelo de negocio.
 - Sin DAO adicionales si Spring Data JPA cubre la necesidad.
 - Sin microservicios en la primera etapa.
@@ -580,8 +578,8 @@ frontend/src/
 
 ## 11.2. Adaptadores PoC
 
-- **JPA/H2**: implementa repositorios y almacenamiento de `ui_configurations` (JSON como texto/`CLOB` o JSON nativo según elección documentada; en H2 usar formato compatible y simple).
-- **Jackson**: implementa `JsonSerializer` y parsing.
+- **JPA/MySQL**: implementa repositorios y almacenamiento de `ui_configurations` (JSON como texto en la columna `configuration`; esquema creado por `ddl-auto`).
+- **Jackson**: parsea la configuración en el borde web con `ObjectMapper` (controller/admin) y serializa respuestas.
 - **Spring Web**: controllers/advice/config.
 
 ## 11.3. Regla de dependencia
@@ -663,19 +661,19 @@ No declarar "funciona" sin ejecución real de build/tests.
 2. Arquitectura hexagonal modular.
 3. Core sin modelos de negocio ni dependencias de persistencia/frameworks concretos.
 4. Modelos de negocio sin JPA; entidades JPA separadas.
-5. Metadatos framework (`@SduiModel/@SduiId/@SduiGeneratedValue/@SduiField`).
+5. Modelos de negocio como POJOs/Lombok sin metadatos de framework (la configuración vive en el JSON de la vista, no en anotaciones de modelo).
 6. Validadores de dominio/componentes independientes.
 7. Puertos + adaptadores (JPA/Jackson/Web).
-8. Jackson detrás de `JsonSerializer`; sin polymorphic typing inseguro.
-9. NetworkNT para JSON Schema; validación semántica adicional.
+8. Jackson (`ObjectMapper`) para parsear configs en el borde web; sin polymorphic typing inseguro.
+9. Validación de configs: propiedades por componente + árbol (ids únicos, tipos registrados); NetworkNT JSON Schema queda como evolución (no usado en el PoC).
 10. ProblemDetail para errores; SLF4J+Logback.
 
 ## Frontend
 1. React + TS estricto + Vite.
-2. Tailwind + Font Awesome (semántico, mapeado en FE).
+2. Tailwind + Font Awesome (clases FA declaradas en el JSON y normalizadas en FE; sin iconos/URLs arbitrarios).
 3. TanStack Query + Axios centralizado.
 4. Zod para validar configs/respuestas.
-5. Component Registry + Action Registry + DynamicRenderer recursivo.
+5. Component Registry + ActionExecutor (catálogo de acciones controlado) + DynamicRenderer recursivo.
 6. Sin switch gigante; sin ejecución dinámica de código.
 
 ## SDUI
@@ -706,17 +704,17 @@ No declarar "funciona" sin ejecución real de build/tests.
 
 - [ ] Backend compila y arranca (Java 17).
 - [ ] Frontend compila y arranca.
-- [ ] H2 + Flyway crean tablas (negocio + `ui_configurations`).
+- [ ] MySQL (Hibernate `ddl-auto`) crea las tablas (negocio + `ui_configurations`).
 - [ ] Config UI se guarda/lee desde BD.
-- [ ] JSON Schema + validación semántica rechazan configs inválidas.
+- [ ] Validación por componente + árbol (ids únicos, tipos registrados) rechaza configs inválidas.
 - [ ] `GET /api/v1/ui/views/{viewId}` entrega config válida.
 - [ ] Zod valida config en frontend.
 - [ ] DynamicRenderer + registries renderizan árbol recursivo.
-- [ ] Action Registry ejecuta acciones controladas.
+- [ ] ActionExecutor ejecuta acciones del catálogo controlado.
 - [ ] 3 módulos demo (`users/products/orders`) funcionan con el mismo core.
 - [ ] CRUD controlado funciona para modelos habilitados.
 - [ ] Errores manejados con ProblemDetail.
-- [ ] Pruebas principales pasan.
+- [ ] Builds de referencia pasan (`mvnw compile`, `npm run build`, `npm run lint`).
 - [ ] Documentación de ejecución actualizada con resultados reales.
 
 ---
@@ -732,7 +730,7 @@ No declarar "funciona" sin ejecución real de build/tests.
   - `modules/{users,products,orders}/domain`: modelos sin JPA + puertos repositorio.
   - `adapters/in/web`: controllers REST (`UiViewController`, `UiConfigurationAdminController`, módulos), DTOs, CORS, `ApiExceptionHandler` (ProblemDetail).
   - `adapters/out/persistence`: entidades JPA separadas (`UiConfigurationEntity` con columna `source`), repos Spring Data, adapters JPA (CRUD admin de configs: findAll/findById/findLatest/insert con versión auto/insert/update/deleteById).
-  - `adapters/out/config/UiSeedConfig`: seed de 4 vistas SDUI (`users-page`, `products-page`, `orders-page`, `admin-configs-page`); republica con `configurationVersion + 1` si el JSON cambia y **salta si la última versión tiene `source=ADMIN`**. Opciones de rol del formulario de usuarios: `ADMIN`/`USER`/`SUPER_ADMIN` (viven en el JSON de la vista, no en el enum).
+  - `adapters/out/config/UiSeedConfig`: seed de 4 vistas SDUI (`users-page`, `products-page`, `orders-page`, `admin-configs-page`); republica con `configurationVersion + 1` si el JSON cambia y **salta si la última versión tiene `source=ADMIN`**. Contenido actual: opciones de rol `ADMIN`/`USER`/`SUPER_ADMIN` (viven en el JSON, no en el enum); tabla de usuarios con `filterable`, `dropdownMenu` y separador en `rowActions`; form admin con `applyLabel:"Aplicar"`; switch `formatJson` y textarea de vista con `onLabel`/`offLabel`/`icon`.
 - BD MySQL configurada vía placeholders `${DB_HOST}/${DB_PORT}/${DB_DATABASE}/${DB_USERNAME}/${DB_PASSWORD}` en `application.properties`, resueltos desde `backend/.env` (template `backend/.envExample`; `.env` no se versiona y se carga en `SuiApplication.main()`); esquema vía `ddl-auto`; `ui_configurations` + tablas negocio.
 - API: `GET /api/v1/ui/views/{viewId}`; admin de configs en `/api/v1/ui/admin/configurations` (GET/POST, PUT/{id}, DELETE/{id}, POST/{id}/clone) con parse Jackson + validación en el borde web; `/api/v1/users|products|orders` con GET/POST/PUT/{id}/DELETE/{id}.
 - Relaciones: Usuario 1..* Órdenes; Orden *..* Productos (`order_products`); Producto sin usuario.
@@ -740,17 +738,23 @@ No declarar "funciona" sin ejecución real de build/tests.
 ## 17.2. Frontend (`frontend/`)
 - Vite 8 + React 19 + TypeScript strict, Tailwind v4 (`@tailwindcss/vite`), Font Awesome (CDN), Axios, Zod 4, oxlint.
 - SDUI: `types/sdui.ts`, `schemas/view.schema.ts` (Zod), `DynamicRenderer` recursivo, `componentRegistry`, `SduiContext` (`openModals`, `refreshKey`, `activeRow`, `executeAction`, `showToast(message, variant?)`), `api/http.ts`, `actions/messages.ts` (mensajes de éxito por método + `serverErrorMessage`).
-- Componentes core: `PAGE, FORM, INPUT, TEXTAREA` (valida `JSON.parse` + Zod en blur/submit, errores por campo vía `FormContext.errors`, `readOnly` con fallback a `activeRow` para el modal de vista, `formatToggle` reformatea pretty/minified con el switch), `SELECT` (estático/remoto/`multiple`), `CHECKBOX` (`variant: "switch"` = switch on/off), `TABLE` (`rowActions` por fila; `dropdownMenu` → `DropdownMenu` con separadores `{separator:true}`; `filterable` → filtro client-side; `rowClick` → acción al clic en la fila; cadenas >80 truncadas; booleanos con ícono verde `fa-circle-check` / rojo `fa-circle-xmark`), `BUTTON, TEXT, MODAL` (`icon`, `title`, `editTitle`; sin cierre por backdrop), `CONFIRM_MODAL` (icono + título centrados, descripción entre las dos líneas, `children` arbitrarios con `FormContext`, Confirmar/Cancelar; sin backdrop/Esc), `DROPDOWN` (menú desplegable con click-outside, separadores y cursor de mano en opciones/trigger; separador sin cursor).
+- Componentes core: `PAGE, FORM, INPUT, TEXTAREA` (valida `JSON.parse` + Zod en blur/submit, errores por campo vía `FormContext.errors`, `readOnly` con fallback a `activeRow` para el modal de vista, `formatToggle` reformatea pretty/minified con el switch), `SELECT` (estático/remoto/`multiple`), `CHECKBOX` (`variant: "switch"` = switch on/off con `onLabel`/`offLabel` e `icon` configurables desde el JSON, sin texto quemado), `TABLE` (`rowActions` por fila; `dropdownMenu` → `DropdownMenu` con separadores `{separator:true}`; `filterable` → filtro client-side; `rowClick` → acción al clic en la fila; cadenas >80 truncadas; booleanos con ícono verde `fa-circle-check` / rojo `fa-circle-xmark`), `BUTTON, TEXT, MODAL` (`icon`, `title`, `editTitle`; sin cierre por backdrop), `CONFIRM_MODAL` (icono + título centrados, descripción entre las dos líneas, `children` arbitrarios con `FormContext`, Confirmar/Cancelar; sin backdrop/Esc), `DROPDOWN` (menú desplegable con click-outside, separadores y cursor de mano en opciones/trigger; separador sin cursor).
 - `Form`: precarga desde `activeRow`, `PUT /{id}` en edición, resuelve endpoints con template `{id}` (respeta `method` declarado, usado por clonar), bloquea submit con errores de campo y muestra `detail`/`errors` del ProblemDetail del servidor.
 - `DropdownMenu`: se posiciona con `fixed` respecto al viewport (no hace crecer la tabla ni se recorta por su `overflow`), se voltea hacia arriba si no cabe abajo, se ajusta a los márgenes del viewport y cierra con click fuera, scroll o resize.
-- `Textarea` `readOnly` + `json`: switch local **Mostrar JSON** (`FORMATTED`/`RAW`) y numeración de líneas en el modal de vista **y también al editar**; validación `json` en cada `change` con ícono `×` en el error y en la línea del gutter del error (sintaxis/estructura, fallback línea 1); widget de búsqueda flotante (↑/↓, contador `i/n`, Enter/Shift+Enter/Esc) que navega seleccionando coincidencias; barra de estado con toggle de búsqueda e indicador `Ln/Col` del cursor; fondos dark correctos en todas las variantes.
+- `Textarea` `readOnly` + `json`: switch local **Mostrar JSON** con textos `onLabel`/`offLabel` configurables desde el JSON (sin texto quemado) y numeración de líneas en el modal de vista **y también al editar**; validación `json` en cada `change` con ícono `×` en el error y en la línea del gutter del error (sintaxis/estructura, fallback línea 1); widget de búsqueda flotante (↑/↓, contador `i/n`, Enter/Shift+Enter/Esc) que navega seleccionando coincidencias; barra de estado con toggle de búsqueda e indicador `Ln/Col` del cursor; fondos dark correctos en todas las variantes.
 - Flujos CRUD: crear (`POST`) / editar (`PUT /{id}` con fila activa) / eliminar (`CONFIRM_MODAL` → `DELETE /{id}`) con `REFRESH_DATA` + `CLOSE_MODAL`; sin `window.confirm` nativo.
 - Vista admin `admin-configs-page`: tabla con filtro + clic en fila para ver la config (modal `TEXTAREA` solo lectura) + menú por fila (Ver/Editar/Clonar/Copiar/Descargar/·separator·/Eliminar), modales crear/editar (INPUT + switch `variant:"switch"` + TEXTAREA JSON con `formatToggle`; `FORM` con `applyLabel:"Aplicar"` = guardar sin cerrar el modal + formatear el JSON), clonar (`POST /{id}/clone`) y confirmar borrado; acciones `COPY_CONFIG` (clipboard) y `DOWNLOAD_CONFIG` (blob `{viewId}.json`) con toast; sin columna `configuration` en la tabla.
 - UX: sidebar colapsable (marca siempre visible, toggle en el borde derecho), dark/light (default del sistema + toggle persistido en `localStorage`), toast inferior derecho (variantes éxito/error; acciones `API` y `Form` muestran toast al completar — `successMessage` opcional de la acción o mensaje genérico por método — y toast de error con el detalle del servidor si fallan; el toast tiene animación de entrada/salida, barra de progreso restante y cierre con `×`). Disparo: Axios con `validateStatus` default → cualquier **2xx** = toast de éxito, status no-2xx o red = toast de error; en `Form` los errores van al banner inline del modal (no al toast).
+- Iconos: `iconClass()` en `frontend/src/components/core/icons.ts` normaliza toda clase `icon` leída del JSON — `fa-users`/`users` → `fa-solid ...`; `fa-solid fa-*`/`fas fa-*` se mantienen tal cual (FA6 sin estilo no aplica `font-family` y el glifo queda invisible). Se aplica en BUTTON, CHECKBOX (switch), MODAL, CONFIRM_MODAL, DROPDOWN (trigger/ítems) y TABLE (`rowActions` en línea).
+- Feedback de clic: `FeedbackButton` en `frontend/src/components/core/feedback.tsx` — **por defecto** escala (`active:scale-[0.97]`) + ripple desde el punto del clic + cursor `pointer`, todo centralizado en el componente (no repartido en `className` de cada uso); configurable con `"feedback": "both" | "press" | "ripple" | "none"` (default `both`). Usado en BUTTON, FORM, MODAL, CONFIRM_MODAL, DROPDOWN (trigger/ítems) y TABLE (`rowActions`); ripple en `index.css` (`.sdui-ripple`, `currentColor`).
 
 ## 17.3. Documentación
 - `AGENTS.md`: arquitectura objetivo + estado real (esta sección).
 - `docs/DOCUMENTO_TECNICO.md`: estado técnico definitivo del PoC (stack, contratos SDUI, API, comportamiento FE, verificación).
+- `README.md`: entrada principal; secciones de índice con enlaces (relativos): **Componentes SDUI**, **Plataforma (GUI)** y **Referencia**.
+- `docs/components/*.md`: documentación modular por componente (12 archivos) con el mismo estándar: `Qué es y para qué sirve` → `Propiedades` (tabla tipo/requerido/default) → `Valores aceptados` → `Ejemplos` (JSON) → `Notas`. Al agregar un componente nuevo, crear su `.md` y enlazarlo desde la tabla del README.
+- `docs/gui/*.md`: shell de la aplicación (`navbar.md`, `toast.md`) — mismo estándar; aplican a la UI implementada en `App.tsx` (no viene del JSON).
+- `docs/referencia/*.md`: contratos y convenciones (`tipos-de-datos.md` con tipos SDUI + modelos User/Product/Order, `iconos.md` con la convención FA) — mismo estándar.
 
 # 18. Instrucciones para la IA que continúe el desarrollo
 
@@ -763,5 +767,6 @@ No declarar "funciona" sin ejecución real de build/tests.
 7. Mantener sincronizados JSON Schema, modelos backend, tipos TS y Zod.
 8. Si hay incompatibilidad de dependencias, resolverla explícitamente y documentarla.
 9. Preferir la solución más simple, segura y mantenible dentro de esta arquitectura.
+10. **Genericidad y reutilización primero (herencia/composición)**: los comportamientos y estilos transversales (cursor, feedback de clic, normalización de iconos, clases compartidas) se centralizan en componentes/utilidades reutilizables (`FeedbackButton`, `iconClass()`, `styles.ts`, registries) y se **componen** en cada uso; **nunca** se reparten copiando clases o lógica en los usos individuales. Antes de duplicar una clase o un comportamiento en varios archivos, extraerlo a una fuente única.
 
 **Principio fundamental:** El core define mecanismos genéricos; los módulos definen negocio; los componentes SDUI definen capacidades de UI declarativa; las configuraciones JSON describen pantallas; el frontend interpreta mediante registries. La lógica de negocio, validación y autorización permanecen en backend.

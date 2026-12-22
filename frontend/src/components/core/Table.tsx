@@ -2,6 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { http } from '../../api/http';
 import type { ActionDefinition, ComponentRenderProps } from '../../types/sdui';
 import { DropdownMenu, type DropdownMenuEntry } from './Dropdown';
+import { FeedbackButton, feedbackMode } from './feedback';
+import { iconClass } from './icons';
 import { useSdui } from './SduiContext';
 
 interface Column { key: string; label: string }
@@ -113,20 +115,21 @@ export function Table({ node }: ComponentRenderProps) {
                       <DropdownMenu items={rowActions} payload={row} />
                     ) : (
                       <div className="inline-flex items-center gap-2">
-                        {rowActions.map((ra, i) => (
+                        {rowActions.map((ra, i) =>
                           'action' in ra ? (
-                            <button
+                            <FeedbackButton
                               key={i}
                               type="button"
+                              mode={feedbackMode(ra.feedback)}
                               onClick={() => { void executeAction(ra.action, row).catch(() => undefined) }}
                               className={actionClass(ra.variant)}
                               title={ra.label}
                             >
-                              {ra.icon ? <i className={ra.icon} aria-hidden="true" /> : null}
+                              {ra.icon ? <i className={iconClass(ra.icon)} aria-hidden="true" /> : null}
                               <span>{ra.label}</span>
-                            </button>
-                          ) : null
-                        ))}
+                            </FeedbackButton>
+                          ) : null,
+                        )}
                       </div>
                     )}
                   </td>

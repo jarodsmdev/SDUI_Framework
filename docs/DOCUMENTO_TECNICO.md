@@ -6,7 +6,7 @@
 **Tipo:** Framework genérico Server-Driven UI (PoC)  
 **Objetivo técnico:** Proveer un motor SDUI agnóstico al dominio que permita definir pantallas mediante JSON declarativo persistido en BD, validado en backend y renderizado en frontend por registries, con módulos de negocio desacoplados.
 
-Este documento define las tecnologías, decisiones técnicas y el estado definitivo acordado en el PoC. La arquitectura objetivo detallada se complementa con `AGENTS.md`.
+Este documento define las tecnologías, decisiones técnicas y el estado definitivo acordado en el PoC. La arquitectura objetivo detallada se complementa con `AGENTS.md`. La documentación está **modularizada** e indexada en el `README` (`## Componentes SDUI`, `## Plataforma (GUI)`, `## Referencia`): cada componente, pieza de la shell y convención vive en su propio archivo bajo `docs/components/`, `docs/gui/` y `docs/referencia/`.
 
 ## 2. Alcance técnico del PoC (implementado)
 
@@ -19,6 +19,7 @@ Este documento define las tecnologías, decisiones técnicas y el estado definit
 - CRUD real por módulo (crear/editar/eliminar/listar) con formularios modales y refresco de tabla.
 - Vista admin `admin-configs-page` para gestionar las configuraciones JSON de las vistas (listar/filtrar, crear, editar, clonar, copiar, descargar, eliminar).
 - Validación: validación estructural/semántica de config en BE + Zod en FE.
+- Documentación modular en `docs/` (componentes, GUI, referencia) con índice en el `README` y estándar común por documento.
 
 ## 3. Stack tecnológico
 
@@ -72,7 +73,7 @@ backend/src/main/java/com/lbriones/sui/
 │   ├── domain/validation/       (ValidationResult, ValidationException)
 │   ├── ports/                   (SduiComponent, UiConfigurationPort)
 │   └── application/             (ComponentRegistry, ConfigurationValidationService, UiConfigurationService, UiConfigurationAdminService)
-├── components/                  (button, checkbox, dropdown, form, input, modal, page, select, table, text, textarea)
+├── components/                  (button, checkbox, confirmmodal, dropdown, form, input, modal, page, select, table, text, textarea)
 ├── modules/
 │   ├── users/domain/            (User, UserRole, UserRepositoryPort)
 │   ├── products/domain/         (Product, ProductRepositoryPort)
@@ -138,6 +139,8 @@ frontend/src/
 
 ### 5.5 Componentes registrados
 
+> **Documentación modular:** el detalle de cada componente (qué es, propiedades, valores aceptados y ejemplos) vive en [`docs/components/`](components/page.md); el índice con enlaces está en el [README](../README.md#componentes-sdui).
+
 `PAGE`, `TEXT`, `BUTTON`, `INPUT`, `TEXTAREA`, `SELECT`, `CHECKBOX`, `TABLE`, `FORM`, `MODAL`, `CONFIRM_MODAL`, `DROPDOWN`.
 
 - `SELECT`: opciones estáticas (`options`) o remotas por `properties.dataSource` (`endpoint`, `valueField`, `labelField|labelTemplate`); soporta `multiple`. Las opciones provienen del JSON de la vista (no de enums del backend): p. ej. el rol de usuario lista `ADMIN`/`USER`/`SUPER_ADMIN` porque el seed lo declara en `users-page`.
@@ -145,9 +148,9 @@ frontend/src/
 - `MODAL`: `title`, `editTitle?`, `description?`, `icon?`; cierre por X/Cancelar/Esc (sin cierre por click fuera).
 - `CONFIRM_MODAL`: `title` (obligatorio), `icon?`, `description?`, `confirmLabel?`, `cancelLabel?`, `variant?` (`danger|primary`); `children` arbitrarios (INPUT/CHECKBOX/TEXT/BUTTON…) con `FormContext`; `action` se ejecuta al confirmar; sin cierre por backdrop ni Esc. Encabezado con icono + título centrados verticalmente; la descripción se muestra **entre las dos líneas** (debajo del separador del título y encima de los botones).
 - `FORM`: `submitLabel`, `action` API; en edición usa fila activa del contexto (`PUT /{id}`), en alta `POST`; si el `endpoint` contiene `{id}` se resuelve con la fila activa y se respeta el `method` declarado (usado por clonar); bloquea el submit si hay campos obligatorios vacíos o errores de validación; muestra el `detail`/`errors` del `ProblemDetail` devuelto por el backend; al precargar formatea los `TEXTAREA` con `formatToggle` según el valor inicial del switch; `applyLabel?` agrega un botón **Aplicar** que valida y envía igual que Guardar pero **sin cerrar el modal**: reformatea los `TEXTAREA` con `formatToggle` a pretty, activa su switch, refresca datos y lo notifica solo con el toast (sin banner en el modal); el `CHECKBOX` con `variant: "switch"` ocupa una columna simple (para ir a la derecha de otro campo) y el resto de `CHECKBOX` mantienen ancho completo.
-- `TEXTAREA`: `name`, `label` (obligatorios), `rows?`, `placeholder?`, `readOnly?`, `formatToggle?`; con `json: true` valida en **cada cambio** (`JSON.parse` + Zod `viewConfigurationSchema` cuando `jsonSchema: "view"`) y en submit; el mensaje de error muestra un ícono `×` al inicio; muestra **numeración de líneas** (lectura y edición) sincronizada con el scroll y **marca en el gutter la línea del error** con un ícono `×` (sintaxis → `position`/`line` del parser o última línea; estructura Zod → clave inicial del `path`; sin línea determinable → línea 1); **barra de estado** debajo del textarea (solo `json`) con botón de búsqueda e indicador **`Ln x, Col y`** de la posición del cursor; **widget de búsqueda flotante** (esquina superior derecha): input + `↑`/`↓` para recorrer coincidencias (contador `i/n`), `Enter` siguiente / `Shift+Enter` anterior, `Esc` cierra; al navegar el textarea toma foco y la coincidencia queda **seleccionada visible** y centrada en el scroll (si el foco sigue en el textarea y la selección coincide con la coincidencia actual, `Enter` avanza en vez de insertar salto); funciona en lectura y edición; `readOnly` toma el valor de `activeRow` fuera de un `FORM` (modal de vista) y, si es `json`, muestra switch **Mostrar JSON** (`FORMATTED`/`RAW`); `formatToggle` = nombre de campo booleano que reformatea el valor (pretty/minified) al cambiar el switch en formularios (revalida y reubica la línea de error); fondos con `dark:` en todas las variantes (normal/error/solo lectura).
+- `TEXTAREA`: `name`, `label` (obligatorios), `rows?`, `placeholder?`, `readOnly?`, `formatToggle?`; con `json: true` valida en **cada cambio** (`JSON.parse` + Zod `viewConfigurationSchema` cuando `jsonSchema: "view"`) y en submit; el mensaje de error muestra un ícono `×` al inicio; muestra **numeración de líneas** (lectura y edición) sincronizada con el scroll y **marca en el gutter la línea del error** con un ícono `×` (sintaxis → `position`/`line` del parser o última línea; estructura Zod → clave inicial del `path`; sin línea determinable → línea 1); **barra de estado** debajo del textarea (solo `json`) con botón de búsqueda e indicador **`Ln x, Col y`** de la posición del cursor; **widget de búsqueda flotante** (esquina superior derecha): input + `↑`/`↓` para recorrer coincidencias (contador `i/n`), `Enter` siguiente / `Shift+Enter` anterior, `Esc` cierra; al navegar el textarea toma foco y la coincidencia queda **seleccionada visible** y centrada en el scroll (si el foco sigue en el textarea y la selección coincide con la coincidencia actual, `Enter` avanza en vez de insertar salto); funciona en lectura y edición; `readOnly` toma el valor de `activeRow` fuera de un `FORM` (modal de vista) y, si es `json`, muestra switch **Mostrar JSON** con textos de estado configurables (`onLabel?`/`offLabel?`, p. ej. `FORMATTED`/`RAW`); `formatToggle` = nombre de campo booleano que reformatea el valor (pretty/minified) al cambiar el switch en formularios (revalida y reubica la línea de error); fondos con `dark:` en todas las variantes (normal/error/solo lectura).
 - `DROPDOWN`: `items[]` (`label` obligatorio salvo `{ "separator": true }`, `icon?`, `variant?`, `action`); menú desplegable reutilizable (`DropdownMenu`) con separadores y sombra destacada (`shadow-2xl` + `ring`); se posiciona con `fixed` respecto al viewport (escapa del `overflow` de la tabla, no hace crecer la tabla), se voltea hacia arriba si no cabe abajo, se ajusta al margen del viewport y cierra con click fuera, scroll o resize.
-- `CHECKBOX`: `variant: "switch"` renderiza un switch (on/off) con etiqueta de estado `FORMATTED`/`RAW`.
+- `CHECKBOX`: `variant: "switch"` renderiza un switch (on/off) con texto de estado e icono **configurables desde el JSON** (`onLabel?`, `offLabel?` por estado, `icon?` = identificador FA); sin texto ni icono quemados: si no se declaran, solo se muestra el switch.
 - `BUTTON`: `label`, `variant`, `icon`, `action`.
 
 ## 6. Módulos y modelo de dominio
@@ -206,7 +209,9 @@ Base: `/api/v1`
 - Acciones `API` resuelven `{id}` con la fila activa (`activeRow`); ya no existe `window.confirm`/alert nativo en ningún flujo. Al completarse muestran toast de éxito (`successMessage` de la acción o mensaje genérico por método); si fallan, toast de error con el detalle del servidor.
 - `COPY_CONFIG` / `DOWNLOAD_CONFIG`: copian/descargan el JSON de la fila con toast de confirmación.
 - Toast (regla de disparo): las peticiones usan Axios con `validateStatus` por defecto, por lo que **cualquier 2xx** (200, 201, 204…) resuelve y muestra toast de **éxito**; un status fuera de 2xx (4xx/5xx) o un error de red rechaza y muestra toast de **error** con el `detail`/`errors` del `ProblemDetail` del backend. El **texto de éxito** no depende del código: es `successMessage` de la acción si lo declara, si no un mensaje genérico por método (`POST` → creado, `PUT`/`PATCH` → actualizado, `DELETE` → eliminado). **Excepción**: los errores de un `Form` (Guardar/Aplicar) no van al toast sino al banner inline del modal (que queda abierto); el éxito del `Form` sí genera toast. Apariencia: abajo a la derecha, animación de entrada/salida (fade + desliz), barra de progreso de 3 px con el tiempo restante (3.5 s) y botón `×` para cerrarlo con un clic (pausa la barra al iniciar la salida).
-- Modal de vista (`admin-config-view-modal`): `TEXTAREA` `readOnly` que muestra el JSON con switch local **Mostrar JSON** (Formateado/Raw); se abre con clic en la fila o con "Ver" del menú.
+- Modal de vista (`admin-config-view-modal`): `TEXTAREA` `readOnly` que muestra el JSON con switch local **Mostrar JSON** con textos `onLabel`/`offLabel` configurables desde el JSON (p. ej. `FORMATTED`/`RAW`); se abre con clic en la fila o con "Ver" del menú.
+- Iconos: el JSON declara el icono como clase FA; el frontend lo **normaliza** (`frontend/src/components/core/icons.ts`) — `fa-users` o `users` se aceptan y se complementan con `fa-solid`, mientras que `fa-solid fa-*` / `fas fa-*` se usan tal cual (sin prefijo de estilo, FA6 no aplica `font-family` y el glifo sale invisible).
+- Feedback de clic en botones: `FeedbackButton` (`frontend/src/components/core/feedback.tsx`) aplica **por defecto** escala al presionar (`active:scale-[0.97]`) + onda (ripple) desde el punto del clic y cursor `pointer`; configurable por componente con `"feedback": "both" | "press" | "ripple" | "none"` (default `both`). Se usa en BUTTON, FORM (Cancelar/Aplicar/Guardar), MODAL (X), CONFIRM_MODAL (Confirmar/Cancelar/X), DROPDOWN (trigger/ítems) y TABLE (`rowActions` en línea); la onda usa `currentColor`.
 - Sidebar colapsable: marca siempre visible; control de colapso en borde derecho del sidebar.
 - Dark/light: default según `prefers-color-scheme`, toggle manual persistido en `localStorage`.
 
@@ -229,6 +234,7 @@ Base: `/api/v1`
 
 ## 11. Verificación ejecutada
 
+- Última verificación (lote de normalización de iconos + documentación modular): `cd backend && ./mvnw -q -DskipTests compile` → **OK**; `cd frontend && npm run build` (`tsc -b` + Vite) y `npm run lint` → **OK**.
 - Backend: `cd backend && ./mvnw -q -DskipTests compile` — **OK**.
 - Frontend: `cd frontend && npm run build` — **OK**.
 - Smoke test runtime (arranque real + MySQL del usuario):

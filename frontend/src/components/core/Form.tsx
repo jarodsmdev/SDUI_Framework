@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ComponentRenderProps, UiNode } from '../../types/sdui';
 import { http } from '../../api/http';
 import { FormContext, type FormValue, type FormValues } from './FormContext';
+import { FeedbackButton, feedbackMode } from './feedback';
 import { useSdui } from './SduiContext';
 import { validateTextareaValue, reformatJson } from './Textarea';
 import { defaultApiSuccessMessage, serverErrorMessage } from '../../actions/messages';
+import { secondaryButton } from './styles';
 
 export function initialValues(nodes: UiNode[] = []): FormValues {
   const values: FormValues = {};
@@ -186,6 +188,7 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
   const title = typeof p.title === 'string' ? p.title : undefined;
   const description = typeof p.description === 'string' ? p.description : undefined;
   const applyLabel = typeof p.applyLabel === 'string' ? p.applyLabel : undefined;
+  const mode = feedbackMode(p.feedback);
 
   return (
     <FormContext.Provider value={{ values, setValue, errors, setError, clearError }}>
@@ -218,24 +221,25 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
         ) : null}
 
         <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-5 dark:border-slate-800">
-          <button type="button" onClick={() => void executeAction({ type: 'CLOSE_MODAL' })} className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+          <FeedbackButton type="button" mode={mode} onClick={() => void executeAction({ type: 'CLOSE_MODAL' })} className={secondaryButton}>
             Cancelar
-          </button>
+          </FeedbackButton>
           {applyLabel ? (
-            <button
+            <FeedbackButton
               type="button"
+              mode={mode}
               disabled={submitting !== null}
               onClick={() => void runSubmit('apply')}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className={`${secondaryButton} disabled:cursor-not-allowed disabled:opacity-60`}
             >
               <i className={`fa-solid w-4 text-center ${submitting === 'apply' ? 'fa-circle-notch fa-spin' : 'fa-wand-magic-sparkles'}`} aria-hidden="true" />
               <LoadingLabel idle={applyLabel} active="Aplicando…" loading={submitting === 'apply'} />
-            </button>
+            </FeedbackButton>
           ) : null}
-          <button type="submit" disabled={submitting !== null} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-500 dark:hover:bg-blue-400 dark:focus-visible:ring-offset-slate-950">
+          <FeedbackButton type="submit" mode={mode} disabled={submitting !== null} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-blue-500 dark:hover:bg-blue-400 dark:focus-visible:ring-offset-slate-950">
             <i className={`fa-solid w-4 text-center ${submitting === 'save' ? 'fa-circle-notch fa-spin' : 'fa-floppy-disk'}`} aria-hidden="true" />
             <LoadingLabel idle={String(p.submitLabel ?? 'Guardar')} active="Guardando…" loading={submitting === 'save'} />
-          </button>
+          </FeedbackButton>
         </div>
       </form>
     </FormContext.Provider>

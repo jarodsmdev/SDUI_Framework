@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { http } from '../../api/http';
 import type { ComponentRenderProps } from '../../types/sdui';
 import { useFormContext } from './FormContext';
+import { fieldLabel } from './styles';
 
 interface Option { label: string; value: string }
 interface DataSourceConfig { endpoint: string; labelField?: string; valueField: string; labelTemplate?: string }
@@ -50,7 +51,7 @@ export function Select({ node }: ComponentRenderProps) {
   if (multiple) {
     return (
       <label className="block md:col-span-2">
-        <span className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
+        <span className={fieldLabel}>
           {label}
           {required ? <span className="ml-1 text-rose-500">*</span> : null}
         </span>
@@ -79,7 +80,7 @@ export function Select({ node }: ComponentRenderProps) {
 
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
+      <span className={fieldLabel}>
         {label}
         {required ? <span className="ml-1 text-rose-500">*</span> : null}
       </span>

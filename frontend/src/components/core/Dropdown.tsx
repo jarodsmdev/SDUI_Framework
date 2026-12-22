@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ActionDefinition, ComponentRenderProps } from '../../types/sdui';
+import { FeedbackButton, feedbackMode } from './feedback';
+import { iconClass } from './icons';
 import { useSdui } from './SduiContext';
 
 export interface DropdownMenuItem {
   label: string;
   icon?: string;
   variant?: 'primary' | 'danger' | 'secondary';
+  feedback?: string;
   action: ActionDefinition;
 }
 
@@ -20,6 +23,7 @@ interface DropdownMenuProps {
   payload?: Record<string, unknown>;
   triggerLabel?: string;
   triggerIcon?: string;
+  feedback?: string;
 }
 
 interface MenuPosition {
@@ -30,7 +34,7 @@ interface MenuPosition {
 const MENU_MARGIN = 8;
 const MENU_GAP = 6;
 
-export function DropdownMenu({ items, payload, triggerLabel, triggerIcon }: DropdownMenuProps) {
+export function DropdownMenu({ items, payload, triggerLabel, triggerIcon, feedback }: DropdownMenuProps) {
   const { executeAction } = useSdui();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<MenuPosition | null>(null);
@@ -83,11 +87,12 @@ export function DropdownMenu({ items, payload, triggerLabel, triggerIcon }: Drop
 
   return (
     <div ref={containerRef} className="relative inline-block">
-      <button
+      <FeedbackButton
         ref={buttonRef}
         type="button"
+        mode={feedbackMode(feedback)}
         onClick={() => setOpen((v) => !v)}
-        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={triggerLabel ?? 'Acciones'}
@@ -95,7 +100,7 @@ export function DropdownMenu({ items, payload, triggerLabel, triggerIcon }: Drop
       >
         {triggerIcon ? <i className={triggerIcon} aria-hidden="true" /> : <i className="fa-solid fa-ellipsis-vertical" aria-hidden="true" />}
         {triggerLabel ? <span>{triggerLabel}</span> : null}
-      </button>
+      </FeedbackButton>
       {open ? (
         <div
           ref={menuRef}
@@ -107,9 +112,10 @@ export function DropdownMenu({ items, payload, triggerLabel, triggerIcon }: Drop
             'separator' in item ? (
               <div key={i} role="separator" className="my-1 border-t border-slate-200 dark:border-slate-700" />
             ) : (
-              <button
+              <FeedbackButton
                 key={i}
                 type="button"
+                mode={feedbackMode(item.feedback)}
                 role="menuitem"
                 onClick={() => {
                   setOpen(false);
@@ -117,9 +123,9 @@ export function DropdownMenu({ items, payload, triggerLabel, triggerIcon }: Drop
                 }}
                 className={itemClass(item.variant)}
               >
-                {item.icon ? <i className={`${item.icon} w-4 text-center text-[13px]`} aria-hidden="true" /> : null}
+                {item.icon ? <i className={`${iconClass(item.icon)} w-4 text-center text-[13px]`} aria-hidden="true" /> : null}
                 <span>{item.label}</span>
-              </button>
+              </FeedbackButton>
             ),
           )}
         </div>
@@ -129,7 +135,7 @@ export function DropdownMenu({ items, payload, triggerLabel, triggerIcon }: Drop
 }
 
 function itemClass(variant?: string): string {
-  const base = 'flex w-full cursor-pointer items-center gap-2.5 px-3 py-2 text-left text-sm font-medium transition';
+  const base = 'flex w-full items-center gap-2.5 px-3 py-2 text-left text-sm font-medium transition';
   if (variant === 'danger') return `${base} text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10`;
   if (variant === 'primary') return `${base} text-blue-700 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/10`;
   return `${base} text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800`;
@@ -139,6 +145,7 @@ export function Dropdown({ node }: ComponentRenderProps) {
   const p = node.properties ?? {};
   const items = Array.isArray(p.items) ? (p.items as DropdownMenuEntry[]) : [];
   const triggerLabel = typeof p.label === 'string' ? p.label : undefined;
-  const triggerIcon = typeof p.icon === 'string' ? p.icon : undefined;
-  return <DropdownMenu items={items} triggerLabel={triggerLabel} triggerIcon={triggerIcon} />;
+  const triggerIcon = iconClass(p.icon);
+  const feedback = typeof p.feedback === 'string' ? p.feedback : undefined;
+  return <DropdownMenu items={items} triggerLabel={triggerLabel} triggerIcon={triggerIcon} feedback={feedback} />;
 }

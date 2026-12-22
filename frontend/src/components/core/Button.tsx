@@ -1,11 +1,14 @@
 import type { ComponentRenderProps } from '../../types/sdui';
+import { FeedbackButton, feedbackMode } from './feedback';
+import { iconClass } from './icons';
 
 export function Button({ node, onAction }: ComponentRenderProps) {
   const p = node.properties ?? {};
   const label = String(p.label ?? 'Botón');
   const variant = String(p.variant ?? 'primary');
-  const icon = typeof p.icon === 'string' ? p.icon : '';
+  const icon = iconClass(p.icon);
   const htmlType = (String(p.htmlType ?? 'button') as 'button' | 'submit' | 'reset');
+  const mode = feedbackMode(p.feedback);
 
   const base = 'inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-950';
   const styles =
@@ -23,9 +26,9 @@ export function Button({ node, onAction }: ComponentRenderProps) {
   };
 
   return (
-    <button type={htmlType} className={`${base} ${styles}`} onClick={handleClick}>
+    <FeedbackButton type={htmlType} mode={mode} className={`${base} ${styles}`} onClick={handleClick}>
       {icon ? <i className={`${icon} text-[13px]`} aria-hidden="true" /> : null}
       <span>{label}</span>
-    </button>
+    </FeedbackButton>
   );
 }

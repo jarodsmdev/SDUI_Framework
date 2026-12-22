@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ActionDefinition, ComponentRenderProps } from '../../types/sdui';
+import { FeedbackButton, feedbackMode } from './feedback';
 import { FormContext, type FormValue, type FormValues } from './FormContext';
 import { initialValues } from './Form';
+import { iconClass } from './icons';
 import { useSdui } from './SduiContext';
+import { closeIconButton, modalHeader, modalShell, secondaryButton } from './styles';
 
 export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderProps) {
   const { isModalOpen, executeAction } = useSdui();
@@ -15,11 +18,12 @@ export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderPro
 
   const title = String(p.title ?? 'Confirmar');
   const description = typeof p.description === 'string' ? p.description : undefined;
-  const icon = typeof p.icon === 'string' ? p.icon : 'fa-solid fa-triangle-exclamation';
+  const icon = iconClass(p.icon) ?? 'fa-solid fa-triangle-exclamation';
   const confirmLabel = String(p.confirmLabel ?? 'Confirmar');
   const cancelLabel = String(p.cancelLabel ?? 'Cancelar');
   const variant = String(p.variant ?? 'danger');
   const danger = variant === 'danger';
+  const mode = feedbackMode(p.feedback);
   const closeAction: ActionDefinition = { type: 'CLOSE_MODAL', targetId: node.id };
   const dispatch = onAction ?? executeAction;
 
@@ -52,8 +56,8 @@ export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderPro
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" />
-      <div className="relative z-10 w-full max-w-lg rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-5 dark:border-slate-800">
+      <div className={`${modalShell} max-w-lg`}>
+        <div className={modalHeader}>
           <div className="flex items-center gap-3">
             <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${danger ? 'bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-400' : 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400'}`}>
               <i className={`${icon} text-sm`} aria-hidden="true" />
@@ -62,14 +66,15 @@ export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderPro
               <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
             </div>
           </div>
-          <button
+          <FeedbackButton
             type="button"
+            mode={mode}
             onClick={() => void dispatch(closeAction)}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+            className={closeIconButton}
             aria-label="Cerrar"
           >
             <i className="fa-solid fa-xmark" aria-hidden="true" />
-          </button>
+          </FeedbackButton>
         </div>
 
         <FormContext.Provider value={{ values, setValue, errors: {}, setError: () => {}, clearError: () => {} }}>
@@ -91,23 +96,25 @@ export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderPro
           </div>
 
           <div className="flex items-center justify-end gap-3 border-t border-slate-200 px-6 py-4 dark:border-slate-800">
-            <button
+            <FeedbackButton
               type="button"
+              mode={mode}
               onClick={() => void dispatch(closeAction)}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className={secondaryButton}
             >
               {cancelLabel}
-            </button>
+            </FeedbackButton>
             {node.action ? (
-              <button
+              <FeedbackButton
                 type="button"
+                mode={mode}
                 disabled={busy}
                 onClick={() => void onConfirm()}
                 className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-900 ${danger ? 'bg-rose-600 shadow-rose-600/20 hover:bg-rose-700 focus-visible:ring-rose-500 dark:bg-rose-500 dark:hover:bg-rose-400' : 'bg-blue-600 shadow-blue-600/20 hover:bg-blue-700 focus-visible:ring-blue-500 dark:bg-blue-500 dark:hover:bg-blue-400'}`}
               >
                 <i className={`fa-solid ${busy ? 'fa-circle-notch fa-spin' : danger ? 'fa-trash' : 'fa-check'}`} aria-hidden="true" />
                 <span>{busy ? 'Procesando…' : confirmLabel}</span>
-              </button>
+              </FeedbackButton>
             ) : null}
           </div>
         </FormContext.Provider>
