@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentRenderProps } from '../../types/sdui';
-import { viewConfigurationSchema } from '../../schemas/view.schema';
+import { formatViewIssue, viewConfigurationSchema } from '../../schemas/view.schema';
 import { useFormContext } from './FormContext';
 import { useSdui } from './SduiContext';
 import { fieldLabel, searchNavButton } from './styles';
@@ -46,8 +46,7 @@ export function validateTextareaDetailed(value: string, props: Record<string, un
     const result = viewConfigurationSchema.safeParse(parsed);
     if (!result.success) {
       const issue = result.error.issues[0];
-      const path = issue?.path.join('.') || 'configuración';
-      const message = `JSON inválido en ${path}: ${issue?.message ?? 'estructura no válida'}`;
+      const message = formatViewIssue(issue, parsed);
       const first = issue?.path[0];
       const line = (first === undefined ? null : lineOfKey(value, String(first))) ?? 1;
       return { message, line, kind: 'schema' };

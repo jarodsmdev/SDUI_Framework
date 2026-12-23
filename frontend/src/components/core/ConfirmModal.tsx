@@ -3,9 +3,10 @@ import type { ActionDefinition, ComponentRenderProps } from '../../types/sdui';
 import { FeedbackButton, feedbackMode } from './feedback';
 import { FormContext, type FormValue, type FormValues } from './FormContext';
 import { initialValues } from './Form';
+import { matchesRequiredText } from './confirmText';
 import { iconClass } from './icons';
 import { useSdui } from './SduiContext';
-import { closeIconButton, modalHeader, modalShell, secondaryButton } from './styles';
+import { closeIconButton, fieldLabel, inputBorderError, inputBorderIdle, inputBorderSuccess, inputControl, modalHeader, modalShell, secondaryButton } from './styles';
 
 export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderProps) {
   const { isModalOpen, executeAction } = useSdui();
@@ -15,6 +16,7 @@ export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderPro
   const [values, setValues] = useState<FormValues>(() => initialValues(children));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmWord, setConfirmWord] = useState('');
 
   const title = String(p.title ?? 'Confirmar');
   const description = typeof p.description === 'string' ? p.description : undefined;
@@ -24,6 +26,14 @@ export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderPro
   const variant = String(p.variant ?? 'danger');
   const danger = variant === 'danger';
   const mode = feedbackMode(p.feedback);
+  const confirmationMode = String(p.confirmationMode ?? 'DEFAULT').toUpperCase();
+  const requireText = confirmationMode === 'REQUIRE_TEXT';
+  const requiredText = typeof p.requiredText === 'string' ? p.requiredText : '';
+  const inputLabel = typeof p.inputLabel === 'string' ? p.inputLabel : `Escribe "${requiredText}" para confirmar`;
+  const caseSensitive = Boolean(p.caseSensitive);
+  const textMatches = !requireText || matchesRequiredText(confirmWord, requiredText, caseSensitive);
+  const typed = confirmWord.trim();
+  const confirmBorder = typed === '' ? inputBorderIdle : textMatches ? inputBorderSuccess : inputBorderError;
   const closeAction: ActionDefinition = { type: 'CLOSE_MODAL', targetId: node.id };
   const dispatch = onAction ?? executeAction;
 
@@ -32,6 +42,7 @@ export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderPro
     setValues(initialValues(children));
     setError(null);
     setBusy(false);
+    setConfirmWord('');
   }, [open, children]);
 
   if (!open) return null;
@@ -95,6 +106,35 @@ export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderPro
             ) : null}
           </div>
 
+          {requireText ? (
+            <div className="border-t border-slate-200 px-6 py-4 dark:border-slate-800">
+              <label className="block">
+                <span className={fieldLabel}>{inputLabel}</span>
+                <div className="relative">
+                  <input
+                    type="text"
+                    value={confirmWord}
+                    onChange={(e) => setConfirmWord(e.target.value)}
+                    autoComplete="off"
+                    spellCheck={false}
+                    className={`${inputControl} pr-10 ${confirmBorder}`}
+                  />
+                  {typed !== '' ? (
+                    <i
+                      className={`fa-solid absolute right-3.5 top-1/2 -translate-y-1/2 ${textMatches ? 'fa-circle-check text-emerald-500' : 'fa-circle-xmark text-rose-500'}`}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </div>
+                {typed !== '' && !textMatches ? (
+                  <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400" role="alert">
+                    El texto no coincide.
+                  </p>
+                ) : null}
+              </label>
+            </div>
+          ) : null}
+
           <div className="flex items-center justify-end gap-3 border-t border-slate-200 px-6 py-4 dark:border-slate-800">
             <FeedbackButton
               type="button"
@@ -108,7 +148,7 @@ export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderPro
               <FeedbackButton
                 type="button"
                 mode={mode}
-                disabled={busy}
+                disabled={busy || !textMatches}
                 onClick={() => void onConfirm()}
                 className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:focus-visible:ring-offset-slate-900 ${danger ? 'bg-rose-600 shadow-rose-600/20 hover:bg-rose-700 focus-visible:ring-rose-500 dark:bg-rose-500 dark:hover:bg-rose-400' : 'bg-blue-600 shadow-blue-600/20 hover:bg-blue-700 focus-visible:ring-blue-500 dark:bg-blue-500 dark:hover:bg-blue-400'}`}
               >

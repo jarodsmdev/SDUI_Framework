@@ -5,8 +5,10 @@ import com.lbriones.sui.core.domain.configuration.ViewConfiguration;
 import com.lbriones.sui.core.domain.validation.ValidationException;
 import com.lbriones.sui.core.domain.validation.ValidationResult;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 
@@ -60,7 +62,13 @@ public class ConfigurationValidationService {
                 result.addError(path + ": type es obligatorio");
             } else {
                 componentRegistry.get(node.type()).ifPresentOrElse(
-                        component -> component.validateProps(node.properties(), node.id(), result.getErrors()),
+                        component -> {
+                            List<String> componentErrors = new ArrayList<>();
+                            component.validateProps(node.properties(), node.id(), componentErrors);
+                            for (String error : componentErrors) {
+                                result.addError(error);
+                            }
+                        },
                         () -> result.addError(path + ": tipo de componente no registrado '" + node.type() + "'")
                 );
             }

@@ -315,14 +315,15 @@ public class UiSeedConfig {
                                 null),
                         new UiNode("admin-config-create-modal", "MODAL",
                                 Map.of("title", "Nueva configuración", "editTitle", "Editar configuración", "icon", "fa-solid fa-code",
-                                        "description", "Pega el JSON de la vista. Se validará antes de guardar."),
+                                        "description", "Edita el esqueleto precargado o pega el JSON de la vista. Se validará antes de guardar."),
                                 List.of(
                                         new UiNode("admin-config-form", "FORM",
                                                 Map.of("submitLabel", "Guardar configuración", "applyLabel", "Aplicar"),
                                                 List.of(
                                                         new UiNode("module", "INPUT", Map.of("name", "module", "label", "Módulo", "placeholder", "users / products / orders / admin", "inputType", "TEXT", "required", true), null, null, null),
                                                         new UiNode("formatJson", "CHECKBOX", Map.of("name", "formatJson", "label", "Mostrar JSON", "variant", "switch", "defaultValue", true, "onLabel", "FORMATTED", "offLabel", "RAW", "icon", "fa-solid fa-code"), null, null, null),
-                                                        new UiNode("configuration", "TEXTAREA", Map.of("name", "configuration", "label", "Configuración JSON", "placeholder", "{ \"viewId\": \"...\", \"schemaVersion\": \"1.0\", \"layout\": { ... } }", "required", true, "json", true, "jsonSchema", "view", "rows", 18, "formatToggle", "formatJson"), null, null, null)
+                                                        new UiNode("configuration", "TEXTAREA", Map.of("name", "configuration", "label", "Configuración JSON", "placeholder", "{ \"viewId\": \"...\", \"schemaVersion\": \"1.0\", \"layout\": { ... } }", "required", true, "json", true, "jsonSchema", "view", "rows", 18, "formatToggle", "formatJson",
+                                                                "defaultValue", "{\n  \"viewId\": \"mi-nueva-vista\",\n  \"title\": \"Nueva vista\",\n  \"schemaVersion\": \"1.0\",\n  \"configurationVersion\": 1,\n  \"layout\": {\n    \"id\": \"root\",\n    \"type\": \"PAGE\",\n    \"properties\": {},\n    \"children\": []\n  }\n}"), null, null, null)
                                                 ),
                                                 new ActionDefinition("API", "admin.configs.save", "/api/v1/ui/admin/configurations", "POST", null, null, null, null, null),
                                                 null)

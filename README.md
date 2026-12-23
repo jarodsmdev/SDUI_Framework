@@ -167,17 +167,20 @@ Catálogo de componentes que el backend valida y el frontend renderiza. Cada com
 | Componente | Descripción | Documentación |
 |---|---|---|
 | `PAGE` | Contenedor raíz de la vista (título + descripción) | [docs/components/page.md](docs/components/page.md) |
+| `LAYOUT` | Contenedor flex: agrupa hijos en fila/columna con gap, alineación y justificación | [docs/components/layout.md](docs/components/layout.md) |
 | `TEXT` | Texto estático (título, subtítulo o cuerpo) | [docs/components/text.md](docs/components/text.md) |
 | `BUTTON` | Botón con acción declarativa | [docs/components/button.md](docs/components/button.md) |
 | `INPUT` | Campo de entrada (texto, email, número, fecha, ...) | [docs/components/input.md](docs/components/input.md) |
 | `TEXTAREA` | Campo multilinea con modo JSON (validación, numeración, búsqueda) | [docs/components/textarea.md](docs/components/textarea.md) |
 | `SELECT` | Selección simple o múltiple, estática o remota | [docs/components/select.md](docs/components/select.md) |
+| `LISTBOX` | Selector múltiple tipo lista con búsqueda, límites y contador | [docs/components/listbox.md](docs/components/listbox.md) |
 | `CHECKBOX` | Casilla booleana o switch configurable | [docs/components/checkbox.md](docs/components/checkbox.md) |
 | `TABLE` | Listado tabular con columnas, filtro y acciones por fila | [docs/components/table.md](docs/components/table.md) |
 | `FORM` | Formulario con envío (`Guardar`) y `Aplicar` controlados | [docs/components/form.md](docs/components/form.md) |
 | `MODAL` | Diálogo overlay con hijos arbitrarios | [docs/components/modal.md](docs/components/modal.md) |
-| `CONFIRM_MODAL` | Diálogo de confirmación que ejecuta una acción | [docs/components/confirm-modal.md](docs/components/confirm-modal.md) |
+| `CONFIRM_MODAL` | Diálogo de confirmación que ejecuta una acción (opcional: exigir frase) | [docs/components/confirm-modal.md](docs/components/confirm-modal.md) |
 | `DROPDOWN` | Menú desplegable reutilizable | [docs/components/dropdown.md](docs/components/dropdown.md) |
+| `PROGRESS_BAR` | Barra de progreso determinada/indeterminada con porcentaje | [docs/components/progress-bar.md](docs/components/progress-bar.md) |
 
 > Estándar de cada documento: `Qué es y para qué sirve` → `Propiedades` (tabla: tipo, requerido, default) → `Valores aceptados` → `Ejemplos` (JSON listo para pegar) → `Notas`.
 

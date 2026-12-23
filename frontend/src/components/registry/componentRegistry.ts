@@ -12,6 +12,9 @@ import { Modal } from '../core/Modal';
 import { ConfirmModal } from '../core/ConfirmModal';
 import { Textarea } from '../core/Textarea';
 import { Dropdown } from '../core/Dropdown';
+import { Listbox } from '../core/Listbox';
+import { ProgressBar } from '../core/ProgressBar';
+import { Layout } from '../core/Layout';
 
 export const componentRegistry: Record<string, ComponentType<ComponentRenderProps>> = {
   PAGE: Page,
@@ -26,4 +29,7 @@ export const componentRegistry: Record<string, ComponentType<ComponentRenderProp
   MODAL: Modal,
   CONFIRM_MODAL: ConfirmModal,
   DROPDOWN: Dropdown,
+  LISTBOX: Listbox,
+  PROGRESS_BAR: ProgressBar,
+  LAYOUT: Layout,
 };

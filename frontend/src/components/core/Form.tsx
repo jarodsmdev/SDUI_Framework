@@ -7,6 +7,11 @@ import { useSdui } from './SduiContext';
 import { validateTextareaValue, reformatJson } from './Textarea';
 import { defaultApiSuccessMessage, serverErrorMessage } from '../../actions/messages';
 import { secondaryButton } from './styles';
+import { allRulesPassed, evaluateRules, parseIndicator } from './rules';
+
+function coerceArrayValue(arr: unknown[]): unknown[] {
+  return arr.map((v) => (String(v) !== '' && !Number.isNaN(Number(v)) ? Number(v) : v));
+}
 
 export function initialValues(nodes: UiNode[] = []): FormValues {
   const values: FormValues = {};
@@ -16,6 +21,10 @@ export function initialValues(nodes: UiNode[] = []): FormValues {
     else if (node.type === 'INPUT') values[name] = String(node.properties?.defaultValue ?? '');
     else if (node.type === 'TEXTAREA') values[name] = String(node.properties?.defaultValue ?? '');
     else if (node.type === 'SELECT') values[name] = node.properties?.multiple ? [] : String(node.properties?.defaultValue ?? '');
+    else if (node.type === 'LISTBOX') {
+      const dv = node.properties?.defaultValue;
+      values[name] = Array.isArray(dv) ? dv.map((v) => String(v)) : [];
+    }
     if (node.children) Object.assign(values, initialValues(node.children));
   }
   return values;
@@ -88,6 +97,21 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
         const message = validateTextareaValue(raw, props);
         if (message) next[name] = message;
       }
+      if (child.type === 'LISTBOX' && Array.isArray(raw)) {
+        const max = Number(props.max);
+        const min = Number(props.min);
+        if (Number.isFinite(max) && max >= 1 && raw.length > max) {
+          next[name] = `Selecciona como máximo ${Math.floor(max)} opción(es).`;
+        } else if (Number.isFinite(min) && min >= 1 && raw.length < min) {
+          next[name] = `Selecciona al menos ${Math.floor(min)} opción(es).`;
+        }
+      }
+      if (child.type === 'INPUT' && props.indicator) {
+        const indicator = parseIndicator(props.indicator);
+        if (indicator?.requireAllRules && typeof raw === 'string' && !allRulesPassed(evaluateRules(raw, indicator.rules))) {
+          next[name] = 'Debe cumplir todas las condiciones indicadas.';
+        }
+      }
     }
     return next;
   };
@@ -125,12 +149,14 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
         if (child.type === 'SELECT') {
           const multiple = Boolean(child.properties?.multiple);
           if (multiple) {
-            const arr = Array.isArray(raw) ? raw : [];
-            payload[name] = arr.map((v) => (String(v) !== '' && !Number.isNaN(Number(v)) ? Number(v) : v));
+            payload[name] = coerceArrayValue(Array.isArray(raw) ? raw : []);
           } else if (raw !== '' && raw !== undefined && !Number.isNaN(Number(raw as string))) {
             const asNum = Number(raw);
             payload[name] = Number.isInteger(asNum) && String(asNum) === String(raw) ? asNum : raw;
           }
+        }
+        if (child.type === 'LISTBOX') {
+          payload[name] = coerceArrayValue(Array.isArray(raw) ? raw : []);
         }
       }
 
@@ -206,7 +232,7 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
             if (isSwitch) {
               return <div key={child.id} className="flex items-end">{renderChild(child)}</div>;
             }
-            if (child.type === 'TABLE' || child.type === 'TEXT' || child.type === 'TEXTAREA' || child.type === 'DROPDOWN' || child.type === 'CHECKBOX') {
+            if (child.type === 'TABLE' || child.type === 'TEXT' || child.type === 'TEXTAREA' || child.type === 'DROPDOWN' || child.type === 'CHECKBOX' || child.type === 'LISTBOX' || child.type === 'LAYOUT') {
               return <div key={child.id} className="md:col-span-2">{renderChild(child)}</div>;
             }
             return <div key={child.id}>{renderChild(child)}</div>;
