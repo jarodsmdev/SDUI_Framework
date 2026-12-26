@@ -1,10 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { http } from '../../api/http';
 import type { ActionDefinition, ComponentRenderProps } from '../../types/sdui';
 import { DropdownMenu, type DropdownMenuEntry } from './Dropdown';
+import { formatDateTime } from './datetime';
 import { FeedbackButton, feedbackMode } from './feedback';
 import { iconClass } from './icons';
 import { useSdui } from './SduiContext';
+import { moveColumn, nextSort, sortRows, type SortState } from './tableOrder';
 
 interface Column { key: string; label: string }
 type RowAction = DropdownMenuEntry;
@@ -17,11 +19,30 @@ export function Table({ node }: ComponentRenderProps) {
   const endpoint = node.dataSource?.endpoint;
   const dropdownMenu = Boolean(p.dropdownMenu);
   const filterable = Boolean(p.filterable);
+  const sortable = Boolean(p.sortable);
+  const columnReorder = Boolean(p.columnReorder);
   const { refreshKey, executeAction } = useSdui();
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<SortState | null>(null);
+  const [orderedColumns, setOrderedColumns] = useState<Column[]>(columns);
+  const [dragOverKey, setDragOverKey] = useState<string | null>(null);
+  const sourceColumnsRef = useRef<Column[] | null>(null);
+
+  useEffect(() => {
+    const prev = sourceColumnsRef.current;
+    sourceColumnsRef.current = columns;
+    if (prev === null) return;
+    const sameJson =
+      prev.length === columns.length &&
+      prev.every((c, i) => c.key === columns[i]?.key && c.label === columns[i]?.label);
+    if (!sameJson) {
+      setOrderedColumns(columns);
+      setSort(null);
+    }
+  }, [columns]);
 
   useEffect(() => {
     if (!endpoint) return;
@@ -34,9 +55,10 @@ export function Table({ node }: ComponentRenderProps) {
   }, [endpoint, refreshKey]);
 
   const needle = query.trim().toLowerCase();
-  const visibleRows = needle
+  const filteredRows = needle
     ? rows.filter((row) => Object.values(row).some((v) => stringifyValue(v).toLowerCase().includes(needle)))
     : rows;
+  const visibleRows = sortable && sort ? sortRows(filteredRows, sort.key, sort.dir) : filteredRows;
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/60">
@@ -86,9 +108,58 @@ export function Table({ node }: ComponentRenderProps) {
         <table className="min-w-full divide-y divide-slate-200 dark:divide-slate-800">
           <thead className="bg-slate-50 dark:bg-slate-900">
             <tr>
-              {columns.map((c) => (
-                <th key={c.key} className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{c.label}</th>
-              ))}
+              {orderedColumns.map((c) => {
+                const sortActive = sortable && sort?.key === c.key;
+                return (
+                  <th
+                    key={c.key}
+                    scope="col"
+                    aria-sort={sortActive ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}
+                    draggable={columnReorder}
+                    onDragStart={columnReorder ? (e) => {
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', c.key);
+                    } : undefined}
+                    onDragOver={columnReorder ? (e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = 'move';
+                      setDragOverKey(c.key);
+                    } : undefined}
+                    onDragLeave={columnReorder ? (e) => {
+                      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOverKey(null);
+                    } : undefined}
+                    onDrop={columnReorder ? (e) => {
+                      e.preventDefault();
+                      const from = e.dataTransfer.getData('text/plain');
+                      if (from) setOrderedColumns((cols) => moveColumn(cols, from, c.key));
+                      setDragOverKey(null);
+                    } : undefined}
+                    onDragEnd={columnReorder ? () => setDragOverKey(null) : undefined}
+                    className={[
+                      'px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400',
+                      columnReorder ? 'cursor-grab select-none active:cursor-grabbing' : '',
+                      columnReorder && dragOverKey === c.key ? 'bg-blue-50 dark:bg-blue-500/10' : '',
+                    ].join(' ')}
+                  >
+                    {sortable ? (
+                      <button
+                        type="button"
+                        onClick={() => setSort((s) => nextSort(s, c.key))}
+                        title={`Ordenar por ${c.label}`}
+                        className="group inline-flex items-center gap-1.5 uppercase tracking-wide transition hover:text-slate-700 dark:hover:text-slate-200"
+                      >
+                        {c.label}
+                        <i
+                          className={`fa-solid ${sortActive ? (sort.dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down') : 'fa-sort'} text-[10px] ${sortActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-300 group-hover:text-slate-400 dark:text-slate-600 dark:group-hover:text-slate-500'}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ) : (
+                      c.label
+                    )}
+                  </th>
+                );
+              })}
               {rowActions.length > 0 ? <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Acciones</th> : null}
             </tr>
           </thead>
@@ -108,7 +179,7 @@ export function Table({ node }: ComponentRenderProps) {
                 onClick={rowClick ? () => { void executeAction(rowClick, row).catch(() => undefined) } : undefined}
                 className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/40 ${rowClick ? 'cursor-pointer' : ''}`}
               >
-                {columns.map((c) => <td key={c.key} className="whitespace-nowrap px-5 py-3.5 text-sm text-slate-700 dark:text-slate-300">{formatValue(row[c.key])}</td>)}
+                {orderedColumns.map((c) => <td key={c.key} className="whitespace-nowrap px-5 py-3.5 text-sm text-slate-700 dark:text-slate-300">{formatValue(row[c.key])}</td>)}
                 {rowActions.length > 0 ? (
                   <td className="px-5 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
                     {dropdownMenu ? (
@@ -151,6 +222,8 @@ function actionClass(variant?: string): string {
 
 function stringifyValue(value: unknown): string {
   if (value === null || value === undefined) return '';
+  const date = formatDateTime(value);
+  if (date !== null) return date;
   if (Array.isArray(value)) return value.join(', ');
   if (typeof value === 'object') return JSON.stringify(value);
   return String(value);
@@ -171,7 +244,6 @@ function formatValue(value: unknown): ReactNode {
       </span>
     );
   }
-  if (Array.isArray(value)) return value.join(', ');
   const text = stringifyValue(value);
   if (text.length > 80) {
     return <span title={text}>{text.slice(0, 80)}…</span>;

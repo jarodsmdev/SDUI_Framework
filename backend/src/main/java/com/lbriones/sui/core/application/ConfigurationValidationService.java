@@ -65,6 +65,7 @@ public class ConfigurationValidationService {
                         component -> {
                             List<String> componentErrors = new ArrayList<>();
                             component.validateProps(node.properties(), node.id(), componentErrors);
+                            component.validateChildren(node.children(), node.id(), componentErrors);
                             for (String error : componentErrors) {
                                 result.addError(error);
                             }

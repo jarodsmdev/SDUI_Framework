@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -45,7 +46,8 @@ public class UiConfigurationJpaAdapter implements UiConfigurationPort {
 
     @Override
     public List<UiConfigurationRecord> findAll() {
-        return repository.findAllByOrderByUpdatedAtDesc().stream().map(this::toRecord).toList();
+        return repository.findAll(Sort.by("viewId").ascending().and(Sort.by("configurationVersion").ascending()))
+                .stream().map(this::toRecord).toList();
     }
 
     @Override

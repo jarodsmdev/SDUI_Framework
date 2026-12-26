@@ -15,6 +15,8 @@ import { Dropdown } from '../core/Dropdown';
 import { Listbox } from '../core/Listbox';
 import { ProgressBar } from '../core/ProgressBar';
 import { Layout } from '../core/Layout';
+import { Navbar } from '../core/Navbar';
+import { NavItem } from '../core/NavItem';
 
 export const componentRegistry: Record<string, ComponentType<ComponentRenderProps>> = {
   PAGE: Page,
@@ -32,4 +34,6 @@ export const componentRegistry: Record<string, ComponentType<ComponentRenderProp
   LISTBOX: Listbox,
   PROGRESS_BAR: ProgressBar,
   LAYOUT: Layout,
+  NAVBAR: Navbar,
+  NAV_ITEM: NavItem,
 };

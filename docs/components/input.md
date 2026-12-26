@@ -121,4 +121,5 @@ Cada `rule`:
 - Los patrones son **expresiones regulares JavaScript**; el backend además exige que compilen con `java.util.regex.Pattern` (deben ser válidas en ambos dialectos) y limita `pattern` a 200 caracteres.
 - Con `requireAllRules: true`, si al enviar falta alguna regla (o alguna es inválida), el `FORM` muestra el error `Debe cumplir todas las condiciones indicadas.` bajo el campo.
 - Los errores de campo (p. ej. `required`) se muestran bajo el input con ícono, junto al indicador.
+- **Fechas y horas**: `DATE`/`DATETIME` usan los inputs nativos del navegador, que **muestran y editan en el formato del sistema** (locale + zona horaria); el valor que viaja en el payload sigue siendo ISO (`yyyy-MM-dd` / `yyyy-MM-ddTHH:mm:ss`, el `FORM` agrega los segundos si faltan).
 - Si `indicator.type` está presente y no es `RULE_PROGRESS`, el frontend ignora el indicador y el backend rechaza la configuración.

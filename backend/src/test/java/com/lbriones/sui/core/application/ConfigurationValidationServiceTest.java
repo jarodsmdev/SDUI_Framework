@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.lbriones.sui.components.layout.LayoutComponent;
 import com.lbriones.sui.components.listbox.ListboxComponent;
+import com.lbriones.sui.components.navbar.NavbarComponent;
+import com.lbriones.sui.components.navitem.NavItemComponent;
 import com.lbriones.sui.core.domain.configuration.UiNode;
 import com.lbriones.sui.core.domain.configuration.ViewConfiguration;
 import com.lbriones.sui.core.domain.validation.ValidationException;
@@ -16,7 +18,8 @@ import org.junit.jupiter.api.Test;
 class ConfigurationValidationServiceTest {
 
     private final ConfigurationValidationService service = new ConfigurationValidationService(
-            new ComponentRegistry(List.of(new ListboxComponent(), new LayoutComponent())));
+            new ComponentRegistry(List.of(new ListboxComponent(), new LayoutComponent(),
+                    new NavbarComponent(), new NavItemComponent())));
 
     private ViewConfiguration config(UiNode layout) {
         return new ViewConfiguration("test-view", null, "1.0", 1, layout);
@@ -60,5 +63,37 @@ class ConfigurationValidationServiceTest {
 
         ValidationException ex = assertThrows(ValidationException.class, () -> service.validate(config(layout)));
         assertTrue(ex.getErrors().stream().anyMatch(e -> e.contains("duplicado")));
+    }
+
+    private UiNode navItem(String id) {
+        return new UiNode(id, "NAV_ITEM",
+                Map.of("label", "Usuarios", "icon", "fa-solid fa-users", "targetViewId", "users-page"),
+                null, null, null);
+    }
+
+    @Test
+    void aceptaNavbarConHijosNavItem() {
+        UiNode layout = new UiNode("app-navbar", "NAVBAR",
+                Map.of("brandTitle", "SDUI Platform", "collapsible", true),
+                List.of(navItem("nav-users")), null, null);
+
+        assertDoesNotThrow(() -> service.validate(config(layout)));
+    }
+
+    @Test
+    void rechazaNavbarConHijoNoNavItem() {
+        UiNode wrong = new UiNode("x", "BUTTON", Map.of("label", "Ir"), null, null, null);
+        UiNode layout = new UiNode("app-navbar", "NAVBAR", Map.of(), List.of(navItem("nav-a"), wrong), null, null);
+
+        ValidationException ex = assertThrows(ValidationException.class, () -> service.validate(config(layout)));
+        assertTrue(ex.getErrors().stream().anyMatch(e -> e.contains("solo acepta hijos NAV_ITEM")));
+    }
+
+    @Test
+    void rechazaNavbarSinHijos() {
+        UiNode layout = new UiNode("app-navbar", "NAVBAR", Map.of(), List.of(), null, null);
+
+        ValidationException ex = assertThrows(ValidationException.class, () -> service.validate(config(layout)));
+        assertTrue(ex.getErrors().stream().anyMatch(e -> e.contains("al menos un hijo NAV_ITEM")));
     }
 }

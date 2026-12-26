@@ -23,6 +23,7 @@ public class UiSeedConfig {
             publishIfMissing(service, productPage(), "products");
             publishIfMissing(service, orderPage(), "orders");
             publishIfMissing(service, adminConfigPage(), "admin");
+            publishIfMissing(service, navbarPage(), "admin");
         };
     }
 
@@ -270,6 +271,8 @@ public class UiSeedConfig {
                                 Map.of("title", "Configuraciones registradas",
                                         "filterable", true,
                                         "dropdownMenu", true,
+                                        "sortable", true,
+                                        "columnReorder", true,
                                         "rowClick", Map.of("type", "OPEN_MODAL", "targetId", "admin-config-view-modal"),
                                         "columns", List.of(
                                                 Map.of("key", "id", "label", "ID"),
@@ -359,5 +362,35 @@ public class UiSeedConfig {
                 ),
                 null, null);
         return new ViewConfiguration("admin-configs-page", "Configuración de vistas", "1.0", 1, layout);
+    }
+
+    private ViewConfiguration navbarPage() {
+        UiNode layout = new UiNode("app-navbar", "NAVBAR",
+                Map.of("brandIcon", "fa-solid fa-layer-group",
+                        "brandTitle", "SDUI Platform",
+                        "brandSubtitle", "Framework PoC",
+                        "sectionLabel", "Secciones",
+                        "breadcrumbRoot", "Plataforma",
+                        "footerTitle", "Renderizado por JSON",
+                        "footerDescription", "La vista se construye desde la configuración publicada por el backend.",
+                        "collapsible", true,
+                        "mobileNav", true,
+                        "themeToggle", true),
+                List.of(
+                        new UiNode("nav-users", "NAV_ITEM",
+                                Map.of("label", "Usuarios", "icon", "fa-solid fa-users", "targetViewId", "users-page"),
+                                null, null, null),
+                        new UiNode("nav-products", "NAV_ITEM",
+                                Map.of("label", "Productos", "icon", "fa-solid fa-box", "targetViewId", "products-page"),
+                                null, null, null),
+                        new UiNode("nav-orders", "NAV_ITEM",
+                                Map.of("label", "Órdenes", "icon", "fa-solid fa-file-invoice", "targetViewId", "orders-page"),
+                                null, null, null),
+                        new UiNode("nav-admin", "NAV_ITEM",
+                                Map.of("label", "Configuraciones", "icon", "fa-solid fa-sliders", "targetViewId", "admin-configs-page"),
+                                null, null, null)
+                ),
+                null, null);
+        return new ViewConfiguration("navbar", "Shell de navegación", "1.0", 1, layout);
     }
 }

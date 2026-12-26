@@ -4,9 +4,10 @@ import { useSdui } from '../core/SduiContext';
 
 interface Props {
   node: UiNode;
+  content?: React.ReactNode;
 }
 
-export function DynamicRenderer({ node }: Props) {
+export function DynamicRenderer({ node, content }: Props) {
   const { executeAction } = useSdui();
   const Component = componentRegistry[node.type];
 
@@ -28,6 +29,7 @@ export function DynamicRenderer({ node }: Props) {
       node={node}
       renderChild={(child) => <DynamicRenderer key={child.id} node={child} />}
       onAction={handleAction}
+      content={content}
     />
   );
 }

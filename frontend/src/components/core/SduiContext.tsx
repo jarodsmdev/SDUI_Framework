@@ -7,6 +7,12 @@ export interface SduiContextValue {
   activeRow: Record<string, unknown> | null;
   executeAction: (action: ActionDefinition, payload?: Record<string, unknown>) => Promise<void>;
   showToast: (message: string, variant?: 'success' | 'error') => void;
+  viewId: string;
+  viewTitle?: string;
+  theme: 'light' | 'dark';
+  toggleTheme: () => void;
+  sidebarCollapsed: boolean;
+  toggleSidebar: () => void;
 }
 
 export const SduiContext = createContext<SduiContextValue>({
@@ -15,6 +21,11 @@ export const SduiContext = createContext<SduiContextValue>({
   activeRow: null,
   executeAction: async () => {},
   showToast: () => {},
+  viewId: '',
+  theme: 'light',
+  toggleTheme: () => {},
+  sidebarCollapsed: false,
+  toggleSidebar: () => {},
 });
 
 export function useSdui() {

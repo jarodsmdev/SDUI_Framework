@@ -128,10 +128,10 @@ SDUI_PLATFORM/
 │       │   └── DynamicRenderer/      # render recursivo del árbol JSON
 │       ├── schemas/                  # esquemas Zod de configuración
 │       ├── types/                    # contratos TypeScript
-│       └── App.tsx                   # shell, tema, sidebar, toasts, executeAction
+│       └── App.tsx                   # fetch del navbar/vista, tema, toasts, executeAction
 ├── docs/
 │   ├── DOCUMENTO_TECNICO.md         # estado técnico definitivo del PoC
-│   ├── components/                  # doc de cada componente SDUI (12 archivos)
+│   ├── components/                  # doc de cada componente SDUI (17 archivos)
 │   ├── gui/                         # shell de la app: navbar, toast
 │   └── referencia/                  # tipos de datos registrados, iconos
 └── AGENTS.md                         # arquitectura y guía de implementación
@@ -139,7 +139,7 @@ SDUI_PLATFORM/
 
 ## Funcionalidades
 
-- **Vistas SDUI en JSON**: publicadas desde el backend, versionadas (`configurationVersion`) con origen `SEED`/`ADMIN`; el seed respeta las ediciones del admin.
+- **Vistas SDUI en JSON**: publicadas desde el backend, versionadas (`configurationVersion`) con origen `SEED`/`ADMIN`; el seed respeta las ediciones del admin. Incluye la vista `navbar` que define el shell (sidebar + header) como cualquier otra configuración.
 - **Catálogo de componentes** en backend (contratos + validadores) y frontend (registry con fallback para tipos desconocidos).
 - **Acciones controladas**: `API`, `NAVIGATE`, `OPEN_MODAL`, `CLOSE_MODAL`, `REFRESH_DATA`, `COPY_CONFIG`, `DOWNLOAD_CONFIG`; con `successMessage` opcional y toasts de éxito/error.
 - **CRUD de módulo** para `users`, `products` y `orders`, más casos no-CRUD (clonar configuración).
@@ -175,22 +175,24 @@ Catálogo de componentes que el backend valida y el frontend renderiza. Cada com
 | `SELECT` | Selección simple o múltiple, estática o remota | [docs/components/select.md](docs/components/select.md) |
 | `LISTBOX` | Selector múltiple tipo lista con búsqueda, límites y contador | [docs/components/listbox.md](docs/components/listbox.md) |
 | `CHECKBOX` | Casilla booleana o switch configurable | [docs/components/checkbox.md](docs/components/checkbox.md) |
-| `TABLE` | Listado tabular con columnas, filtro y acciones por fila | [docs/components/table.md](docs/components/table.md) |
+| `TABLE` | Listado tabular con columnas, filtro, acciones por fila y orden/reorden de columnas opcionales | [docs/components/table.md](docs/components/table.md) |
 | `FORM` | Formulario con envío (`Guardar`) y `Aplicar` controlados | [docs/components/form.md](docs/components/form.md) |
 | `MODAL` | Diálogo overlay con hijos arbitrarios | [docs/components/modal.md](docs/components/modal.md) |
 | `CONFIRM_MODAL` | Diálogo de confirmación que ejecuta una acción (opcional: exigir frase) | [docs/components/confirm-modal.md](docs/components/confirm-modal.md) |
 | `DROPDOWN` | Menú desplegable reutilizable | [docs/components/dropdown.md](docs/components/dropdown.md) |
 | `PROGRESS_BAR` | Barra de progreso determinada/indeterminada con porcentaje | [docs/components/progress-bar.md](docs/components/progress-bar.md) |
+| `NAVBAR` | Shell de navegación: sidebar (marca, secciones, colapso) + header sticky (breadcrumb, título, móvil, tema) | [docs/components/navbar.md](docs/components/navbar.md) |
+| `NAV_ITEM` | Sección del navbar: etiqueta, ícono y vista destino con estado activo | [docs/components/nav-item.md](docs/components/nav-item.md) |
 
 > Estándar de cada documento: `Qué es y para qué sirve` → `Propiedades` (tabla: tipo, requerido, default) → `Valores aceptados` → `Ejemplos` (JSON listo para pegar) → `Notas`.
 
 ## Plataforma (GUI)
 
-Piezas del **shell de la aplicación** implementadas en el frontend: no se describen en el JSON de las vistas, pero son parte del estándar visual y de interacción de la plataforma:
+Piezas del **shell de la aplicación**. El `navbar` se describe en JSON (vista `navbar` publicada por el backend) y se renderiza con el mismo motor que el resto de componentes; los toasts son infraestructura del frontend:
 
 | Elemento | Descripción | Documentación |
 |---|---|---|
-| `navbar` | Sidebar con secciones + header sticky (breadcrumb, título, selector móvil, tema, colapso) | [docs/gui/navbar.md](docs/gui/navbar.md) |
+| `navbar` | Shell desde JSON: sidebar con secciones + header sticky (breadcrumb, título, selector móvil, tema, colapso) | [docs/gui/navbar.md](docs/gui/navbar.md) |
 | `toast` | Notificación flotante de resultado de acciones (éxito/error, barra de progreso, cierre) | [docs/gui/toast.md](docs/gui/toast.md) |
 
 ## Referencia

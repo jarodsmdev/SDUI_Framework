@@ -39,4 +39,5 @@ export interface ComponentRenderProps {
   node: UiNode;
   renderChild: (child: UiNode) => React.ReactNode;
   onAction?: (action: ActionDefinition, payload?: Record<string, unknown>) => Promise<void>;
+  content?: React.ReactNode;
 }
