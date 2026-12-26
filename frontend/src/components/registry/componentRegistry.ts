@@ -17,6 +17,7 @@ import { ProgressBar } from '../core/ProgressBar';
 import { Layout } from '../core/Layout';
 import { Navbar } from '../core/Navbar';
 import { NavItem } from '../core/NavItem';
+import { Pagination } from '../core/Pagination';
 
 export const componentRegistry: Record<string, ComponentType<ComponentRenderProps>> = {
   PAGE: Page,
@@ -36,4 +37,5 @@ export const componentRegistry: Record<string, ComponentType<ComponentRenderProp
   LAYOUT: Layout,
   NAVBAR: Navbar,
   NAV_ITEM: NavItem,
+  PAGINATION: Pagination,
 };

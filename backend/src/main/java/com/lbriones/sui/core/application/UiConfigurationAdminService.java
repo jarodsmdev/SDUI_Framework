@@ -2,6 +2,7 @@ package com.lbriones.sui.core.application;
 
 import com.lbriones.sui.core.domain.configuration.UiConfigurationRecord;
 import com.lbriones.sui.core.domain.configuration.ViewConfiguration;
+import com.lbriones.sui.core.domain.model.PagedResult;
 import com.lbriones.sui.core.ports.UiConfigurationPort;
 import java.util.List;
 import java.util.NoSuchElementException;
@@ -18,6 +19,10 @@ public class UiConfigurationAdminService {
 
     public List<UiConfigurationRecord> list() {
         return port.findAll();
+    }
+
+    public PagedResult<UiConfigurationRecord> listPage(int page, int size) {
+        return port.findPage(page, size);
     }
 
     public UiConfigurationRecord get(Long id) {

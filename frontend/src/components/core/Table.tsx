@@ -21,7 +21,12 @@ export function Table({ node }: ComponentRenderProps) {
   const filterable = Boolean(p.filterable);
   const sortable = Boolean(p.sortable);
   const columnReorder = Boolean(p.columnReorder);
-  const { refreshKey, executeAction } = useSdui();
+  const { refreshKey, executeAction, pagination, setPageState } = useSdui();
+  const tableId = node.id;
+  const pageState = pagination[tableId];
+  const paginated = pageState !== undefined;
+  const page = pageState?.page ?? 1;
+  const pageSize = pageState?.pageSize ?? 10;
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -48,11 +53,24 @@ export function Table({ node }: ComponentRenderProps) {
     if (!endpoint) return;
     setLoading(true);
     setError(null);
-    http.get(endpoint.replace('/api/v1', ''))
-      .then((res) => setRows(Array.isArray(res.data) ? res.data : []))
+    const url = endpoint.replace('/api/v1', '');
+    const request = paginated ? http.get(url, { params: { page: page - 1, size: pageSize } }) : http.get(url);
+    request
+      .then((res) => {
+        const data = res.data;
+        if (Array.isArray(data)) {
+          setRows(data);
+          if (paginated) setPageState(tableId, { totalItems: data.length });
+        } else if (paginated && data !== null && typeof data === 'object') {
+          setRows(Array.isArray(data.items) ? data.items : []);
+          setPageState(tableId, { totalItems: Number(data.totalItems) || 0 });
+        } else {
+          setRows([]);
+        }
+      })
       .catch(() => setError('No se pudo cargar la información.'))
       .finally(() => setLoading(false));
-  }, [endpoint, refreshKey]);
+  }, [endpoint, refreshKey, paginated, page, pageSize, tableId, setPageState]);
 
   const needle = query.trim().toLowerCase();
   const filteredRows = needle

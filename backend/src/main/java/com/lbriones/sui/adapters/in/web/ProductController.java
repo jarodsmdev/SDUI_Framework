@@ -1,7 +1,9 @@
 package com.lbriones.sui.adapters.in.web;
 
 import lombok.RequiredArgsConstructor;
+import com.lbriones.sui.core.domain.model.PagedResult;
 import com.lbriones.sui.adapters.in.web.dto.CreateProductRequest;
+import com.lbriones.sui.adapters.in.web.dto.PageResponse;
 import com.lbriones.sui.adapters.in.web.dto.ProductResponse;
 import com.lbriones.sui.modules.products.domain.Product;
 import com.lbriones.sui.modules.products.domain.ProductRepositoryPort;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -23,8 +26,16 @@ public class ProductController {
     private final ProductRepositoryPort repository;
 
     @GetMapping
-    public List<ProductResponse> list() {
-        return repository.findAll().stream().map(this::toResponse).toList();
+    public Object list(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        if (page == null && size == null) {
+            return repository.findAll().stream().map(this::toResponse).toList();
+        }
+        int currentPage = Math.max(0, page == null ? 0 : page);
+        int pageSize = size == null ? 10 : Math.min(100, Math.max(1, size));
+        PagedResult<Product> result = repository.findPage(currentPage, pageSize);
+        int totalPages = (int) Math.ceil((double) result.totalItems() / pageSize);
+        return new PageResponse<>(result.items().stream().map(this::toResponse).toList(),
+                result.totalItems(), totalPages, currentPage, pageSize);
     }
 
     @PostMapping

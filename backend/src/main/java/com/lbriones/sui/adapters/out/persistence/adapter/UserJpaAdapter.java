@@ -3,10 +3,14 @@ package com.lbriones.sui.adapters.out.persistence.adapter;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 import com.lbriones.sui.adapters.out.persistence.entity.UserEntity;
 import com.lbriones.sui.adapters.out.persistence.repository.SpringDataUserRepository;
+import com.lbriones.sui.core.domain.model.PagedResult;
 import com.lbriones.sui.modules.users.domain.User;
 import com.lbriones.sui.modules.users.domain.UserRepositoryPort;
 
@@ -25,6 +29,12 @@ public class UserJpaAdapter implements UserRepositoryPort {
     @Override
     public List<User> findAll() {
         return repository.findAll().stream().map(this::toDomain).toList();
+    }
+
+    @Override
+    public PagedResult<User> findPage(int page, int size) {
+        Page<UserEntity> result = repository.findAll(PageRequest.of(page, size, Sort.by("id").ascending()));
+        return new PagedResult<>(result.getContent().stream().map(this::toDomain).toList(), result.getTotalElements());
     }
 
     @Override

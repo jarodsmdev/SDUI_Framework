@@ -131,7 +131,7 @@ SDUI_PLATFORM/
 │       └── App.tsx                   # fetch del navbar/vista, tema, toasts, executeAction
 ├── docs/
 │   ├── DOCUMENTO_TECNICO.md         # estado técnico definitivo del PoC
-│   ├── components/                  # doc de cada componente SDUI (17 archivos)
+│   ├── components/                  # doc de cada componente SDUI (18 archivos)
 │   ├── gui/                         # shell de la app: navbar, toast
 │   └── referencia/                  # tipos de datos registrados, iconos
 └── AGENTS.md                         # arquitectura y guía de implementación
@@ -183,6 +183,7 @@ Catálogo de componentes que el backend valida y el frontend renderiza. Cada com
 | `PROGRESS_BAR` | Barra de progreso determinada/indeterminada con porcentaje | [docs/components/progress-bar.md](docs/components/progress-bar.md) |
 | `NAVBAR` | Shell de navegación: sidebar (marca, secciones, colapso) + header sticky (breadcrumb, título, móvil, tema) | [docs/components/navbar.md](docs/components/navbar.md) |
 | `NAV_ITEM` | Sección del navbar: etiqueta, ícono y vista destino con estado activo | [docs/components/nav-item.md](docs/components/nav-item.md) |
+| `PAGINATION` | Paginación server-side compartida con TABLE: primera/anterior/ventana/siguiente/última, info de registros y selector de tamaño | [docs/components/pagination.md](docs/components/pagination.md) |
 
 > Estándar de cada documento: `Qué es y para qué sirve` → `Propiedades` (tabla: tipo, requerido, default) → `Valores aceptados` → `Ejemplos` (JSON listo para pegar) → `Notas`.
 

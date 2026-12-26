@@ -6,12 +6,15 @@ import tools.jackson.databind.ObjectMapper;
 import com.lbriones.sui.adapters.out.persistence.entity.UiConfigurationEntity;
 import com.lbriones.sui.adapters.out.persistence.repository.SpringDataUiConfigurationRepository;
 import com.lbriones.sui.core.domain.configuration.UiConfigurationRecord;
+import com.lbriones.sui.core.domain.model.PagedResult;
 import com.lbriones.sui.core.domain.configuration.ViewConfiguration;
 import com.lbriones.sui.core.ports.UiConfigurationPort;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
@@ -48,6 +51,13 @@ public class UiConfigurationJpaAdapter implements UiConfigurationPort {
     public List<UiConfigurationRecord> findAll() {
         return repository.findAll(Sort.by("viewId").ascending().and(Sort.by("configurationVersion").ascending()))
                 .stream().map(this::toRecord).toList();
+    }
+
+    @Override
+    public PagedResult<UiConfigurationRecord> findPage(int page, int size) {
+        Page<UiConfigurationEntity> result = repository.findAll(PageRequest.of(page, size,
+                Sort.by("viewId").ascending().and(Sort.by("configurationVersion").ascending())));
+        return new PagedResult<>(result.getContent().stream().map(this::toRecord).toList(), result.getTotalElements());
     }
 
     @Override

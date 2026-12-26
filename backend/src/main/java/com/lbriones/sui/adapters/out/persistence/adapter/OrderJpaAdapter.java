@@ -7,10 +7,14 @@ import com.lbriones.sui.adapters.out.persistence.entity.UserEntity;
 import com.lbriones.sui.adapters.out.persistence.repository.SpringDataOrderRepository;
 import com.lbriones.sui.adapters.out.persistence.repository.SpringDataProductRepository;
 import com.lbriones.sui.adapters.out.persistence.repository.SpringDataUserRepository;
+import com.lbriones.sui.core.domain.model.PagedResult;
 import com.lbriones.sui.modules.orders.domain.Order;
 import com.lbriones.sui.modules.orders.domain.OrderRepositoryPort;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -28,6 +32,12 @@ public class OrderJpaAdapter implements OrderRepositoryPort {
     @Override
     public List<Order> findAll() {
         return repository.findAll().stream().map(this::toDomain).toList();
+    }
+
+    @Override
+    public PagedResult<Order> findPage(int page, int size) {
+        Page<OrderEntity> result = repository.findAll(PageRequest.of(page, size, Sort.by("id").ascending()));
+        return new PagedResult<>(result.getContent().stream().map(this::toDomain).toList(), result.getTotalElements());
     }
 
     @Override

@@ -1,11 +1,13 @@
 package com.lbriones.sui.adapters.in.web;
 
 import com.lbriones.sui.adapters.in.web.dto.CloneUiConfigurationRequest;
+import com.lbriones.sui.adapters.in.web.dto.PageResponse;
 import com.lbriones.sui.adapters.in.web.dto.SaveUiConfigurationRequest;
 import com.lbriones.sui.adapters.in.web.dto.UiConfigurationResponse;
 import com.lbriones.sui.core.application.UiConfigurationAdminService;
 import com.lbriones.sui.core.domain.configuration.UiConfigurationRecord;
 import com.lbriones.sui.core.domain.configuration.ViewConfiguration;
+import com.lbriones.sui.core.domain.model.PagedResult;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.ObjectMapper;
@@ -27,8 +30,16 @@ public class UiConfigurationAdminController {
     private final ObjectMapper objectMapper;
 
     @GetMapping
-    public List<UiConfigurationResponse> list() {
-        return service.list().stream().map(this::toResponse).toList();
+    public Object list(@RequestParam(required = false) Integer page, @RequestParam(required = false) Integer size) {
+        if (page == null && size == null) {
+            return service.list().stream().map(this::toResponse).toList();
+        }
+        int currentPage = Math.max(0, page == null ? 0 : page);
+        int pageSize = size == null ? 10 : Math.min(100, Math.max(1, size));
+        PagedResult<UiConfigurationRecord> result = service.listPage(currentPage, pageSize);
+        int totalPages = (int) Math.ceil((double) result.totalItems() / pageSize);
+        return new PageResponse<>(result.items().stream().map(this::toResponse).toList(),
+                result.totalItems(), totalPages, currentPage, pageSize);
     }
 
     @PostMapping

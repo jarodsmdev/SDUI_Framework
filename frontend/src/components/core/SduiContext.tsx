@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { ActionDefinition } from '../../types/sdui';
+import type { PaginationState } from './pagination';
 
 export interface SduiContextValue {
   isModalOpen: (id: string) => boolean;
@@ -13,6 +14,8 @@ export interface SduiContextValue {
   toggleTheme: () => void;
   sidebarCollapsed: boolean;
   toggleSidebar: () => void;
+  pagination: Record<string, PaginationState>;
+  setPageState: (targetId: string, patch: Partial<PaginationState>) => void;
 }
 
 export const SduiContext = createContext<SduiContextValue>({
@@ -26,6 +29,8 @@ export const SduiContext = createContext<SduiContextValue>({
   toggleTheme: () => {},
   sidebarCollapsed: false,
   toggleSidebar: () => {},
+  pagination: {},
+  setPageState: () => {},
 });
 
 export function useSdui() {

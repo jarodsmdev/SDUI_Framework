@@ -5,6 +5,7 @@ import { viewConfigurationSchema } from './schemas/view.schema'
 import { DynamicRenderer } from './components/DynamicRenderer/DynamicRenderer'
 import { SduiContext } from './components/core/SduiContext'
 import { firstNavTarget, navTargetsOf } from './components/core/navTargets'
+import { initialPaginationState, type PaginationState } from './components/core/pagination'
 import { defaultApiSuccessMessage, serverErrorMessage } from './actions/messages'
 import type { ActionDefinition, UiNode, ViewConfiguration } from './types/sdui'
 
@@ -50,11 +51,30 @@ function App() {
   const [openModals, setOpenModals] = useState<Record<string, boolean>>({})
   const [refreshKey, setRefreshKey] = useState(0)
   const [activeRow, setActiveRow] = useState<Record<string, unknown> | null>(null)
+  const [pagination, setPagination] = useState<Record<string, PaginationState>>({})
+  const [paginationInitKey, setPaginationInitKey] = useState<string | null>(null)
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const toastTimers = useRef(new Map<number, { expire: number; remove: number }>())
   const toastSeq = useRef(0)
   const stackRef = useRef<HTMLDivElement>(null)
   const prevTops = useRef(new Map<number, number>())
+
+  // Estado de paginación por vista: se siembra antes de montar el contenido
+  // para que TABLE y PAGINATION compartan el estado desde el primer render.
+  if (view) {
+    const key = `${view.viewId}#${view.configurationVersion ?? 1}`
+    if (paginationInitKey !== key) {
+      setPaginationInitKey(key)
+      setPagination(initialPaginationState(view.layout))
+    }
+  }
+
+  const setPageState = useCallback((targetId: string, patch: Partial<PaginationState>) => {
+    setPagination((prev) => {
+      const current = prev[targetId] ?? { page: 1, pageSize: 10, totalItems: 0 }
+      return { ...prev, [targetId]: { ...current, ...patch } }
+    })
+  }, [])
 
   const showToast = useCallback((message: string, variant: 'success' | 'error' = 'success') => {
     toastSeq.current += 1
@@ -342,6 +362,8 @@ function App() {
         toggleTheme: () => setTheme((t) => (t === 'dark' ? 'light' : 'dark')),
         sidebarCollapsed,
         toggleSidebar: () => setSidebarCollapsed((v) => !v),
+        pagination,
+        setPageState,
       }}
     >
       <>
