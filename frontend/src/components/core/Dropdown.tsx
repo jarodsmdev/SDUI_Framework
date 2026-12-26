@@ -56,7 +56,7 @@ export function DropdownMenu({ items, payload, triggerLabel, triggerIcon, feedba
     let left = b.right - m.width;
     if (left < MENU_MARGIN) left = MENU_MARGIN;
     if (left + m.width > window.innerWidth - MENU_MARGIN) left = window.innerWidth - m.width - MENU_MARGIN;
-    setPos({ top, left });
+    setPos((prev) => (prev && prev.top === top && prev.left === left ? prev : { top, left }));
   }, []);
 
   useLayoutEffect(() => {
@@ -65,12 +65,15 @@ export function DropdownMenu({ items, payload, triggerLabel, triggerIcon, feedba
       return;
     }
     place();
-    const close = () => setOpen(false);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', close);
+    // Reposiciona en vez de cerrar: el menú es position:fixed y sigue al
+    // trigger con cualquier scroll (ventana, tabla o documento), de modo que
+    // un scroll lateral del contenedor no lo cierre al abrirse.
+    const reposition = () => place();
+    window.addEventListener('scroll', reposition, true);
+    window.addEventListener('resize', reposition);
     return () => {
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', close);
+      window.removeEventListener('scroll', reposition, true);
+      window.removeEventListener('resize', reposition);
     };
   }, [open, place]);
 

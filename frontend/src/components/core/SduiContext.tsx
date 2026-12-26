@@ -16,6 +16,7 @@ export interface SduiContextValue {
   toggleSidebar: () => void;
   pagination: Record<string, PaginationState>;
   setPageState: (targetId: string, patch: Partial<PaginationState>) => void;
+  notifyUiConfigSaved: (savedViewId: unknown) => void;
 }
 
 export const SduiContext = createContext<SduiContextValue>({
@@ -31,6 +32,7 @@ export const SduiContext = createContext<SduiContextValue>({
   toggleSidebar: () => {},
   pagination: {},
   setPageState: () => {},
+  notifyUiConfigSaved: () => {},
 });
 
 export function useSdui() {

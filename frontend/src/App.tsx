@@ -53,6 +53,7 @@ function App() {
   const [activeRow, setActiveRow] = useState<Record<string, unknown> | null>(null)
   const [pagination, setPagination] = useState<Record<string, PaginationState>>({})
   const [paginationInitKey, setPaginationInitKey] = useState<string | null>(null)
+  const viewIdRef = useRef<string | null>(null)
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const toastTimers = useRef(new Map<number, { expire: number; remove: number }>())
   const toastSeq = useRef(0)
@@ -198,6 +199,41 @@ function App() {
     return () => { active = false }
   }, [viewId])
 
+  useEffect(() => {
+    viewIdRef.current = viewId
+  }, [viewId])
+
+  // Recarga silenciosa de la vista actual o del navbar cuando se guarda
+  // una configuración UI desde el admin (sin pantalla de carga ni cierre de modales).
+  const reloadViewSilently = useCallback(async (target: string) => {
+    if (viewIdRef.current !== target) return
+    try {
+      const data = await getView(target)
+      const parsed = viewConfigurationSchema.safeParse(data)
+      if (!parsed.success) return
+      if (viewIdRef.current !== target) return
+      setView(parsed.data as ViewConfiguration)
+    } catch {
+      // ante un fallo se mantiene la vista actual ya cargada
+    }
+  }, [])
+
+  const reloadNavbarSilently = useCallback(async () => {
+    try {
+      const data = await getView('navbar')
+      const parsed = viewConfigurationSchema.safeParse(data)
+      if (parsed.success) setNavbar(parsed.data as ViewConfiguration)
+    } catch {
+      // ante un fallo se mantiene el navbar actual ya cargado
+    }
+  }, [])
+
+  const notifyUiConfigSaved = useCallback((savedViewId: unknown) => {
+    if (typeof savedViewId !== 'string' || savedViewId === '') return
+    if (savedViewId === 'navbar') void reloadNavbarSilently()
+    else void reloadViewSilently(savedViewId)
+  }, [reloadNavbarSilently, reloadViewSilently])
+
   const executeAction = useCallback(async (action: ActionDefinition, payload?: Record<string, unknown>) => {
     switch (action.type) {
       case 'OPEN_MODAL':
@@ -222,7 +258,8 @@ function App() {
         try {
           const url = resolveEndpoint(action.endpoint, payload ?? activeRow ?? undefined).replace('/api/v1', '')
           const method = action.method ?? 'POST'
-          await http.request({ url, method, data: action.payload ?? undefined })
+          const res = await http.request({ url, method, data: action.payload ?? undefined })
+          notifyUiConfigSaved((res.data as { viewId?: unknown } | null | undefined)?.viewId)
           setRefreshKey((k) => k + 1)
           showToast(action.successMessage ?? defaultApiSuccessMessage(method))
         } catch (err) {
@@ -260,7 +297,7 @@ function App() {
       default:
         break
     }
-  }, [activeRow, showToast])
+  }, [activeRow, showToast, notifyUiConfigSaved])
 
   const activeNav = navbar && viewId ? navTargetsOf(navbar.layout).find((t) => t.targetViewId === viewId) : undefined
 
@@ -364,6 +401,7 @@ function App() {
         toggleSidebar: () => setSidebarCollapsed((v) => !v),
         pagination,
         setPageState,
+        notifyUiConfigSaved,
       }}
     >
       <>

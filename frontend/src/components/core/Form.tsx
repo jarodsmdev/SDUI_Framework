@@ -41,7 +41,7 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [submitting, setSubmitting] = useState<'save' | 'apply' | null>(null);
-  const { executeAction, activeRow, showToast } = useSdui();
+  const { executeAction, activeRow, showToast, notifyUiConfigSaved } = useSdui();
 
   useEffect(() => {
     const base = initialValues(children);
@@ -174,7 +174,8 @@ export function Form({ node, renderChild }: ComponentRenderProps) {
       }
       const method = !hasTemplate && isEdit ? 'PUT' : (action.method ?? 'POST');
 
-      await http.request({ url: endpoint.replace('/api/v1', ''), method, data: payload });
+      const res = await http.request({ url: endpoint.replace('/api/v1', ''), method, data: payload });
+      notifyUiConfigSaved((res.data as { viewId?: unknown } | null | undefined)?.viewId);
       if (mode === 'apply') {
         const next: FormValues = { ...values };
         for (const child of flatten(children)) {
