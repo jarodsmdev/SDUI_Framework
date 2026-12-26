@@ -1,7 +1,8 @@
 package com.lbriones.sui.adapters.in.web;
 
 import com.lbriones.sui.adapters.in.web.dto.CloneUiConfigurationRequest;
-import com.lbriones.sui.adapters.in.web.dto.PageResponse;
+import com.lbriones.sui.adapters.in.web.dto.ImportConfigRequest;
+import com.lbriones.sui.adapters.in.web.dto.ImportConfigResponse;
 import com.lbriones.sui.adapters.in.web.dto.SaveUiConfigurationRequest;
 import com.lbriones.sui.adapters.in.web.dto.UiConfigurationResponse;
 import com.lbriones.sui.core.application.UiConfigurationAdminService;
@@ -57,6 +58,16 @@ public class UiConfigurationAdminController {
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Long id) {
         service.delete(id);
+    }
+
+    @PostMapping("/validate")
+    public ImportConfigResponse validate(@Valid @RequestBody ImportConfigRequest request) {
+        return service.validateImport(request);
+    }
+
+    @PostMapping("/import")
+    public UiConfigurationResponse importConfig(@Valid @RequestBody ImportConfigRequest request) {
+        return service.importConfig(request);
     }
 
     @PostMapping("/{id}/clone")
