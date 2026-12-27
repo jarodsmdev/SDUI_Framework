@@ -3,6 +3,7 @@ import type { ComponentRenderProps } from '../../types/sdui';
 import { formatViewIssue, viewConfigurationSchema } from '../../schemas/view.schema';
 import { useFormContext } from './FormContext';
 import { useSdui } from './SduiContext';
+import { FeedbackButton } from './feedback';
 import { fieldLabel, searchNavButton } from './styles';
 
 export type TextareaValidation = {
@@ -78,6 +79,8 @@ export function Textarea({ node }: ComponentRenderProps) {
   const required = Boolean(p.required);
   const readOnly = Boolean(p.readOnly);
   const isJson = Boolean(p.json);
+  const filePick = Boolean(p.filePick) && !readOnly && Boolean(form);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const toggleName = typeof p.formatToggle === 'string' ? p.formatToggle : null;
   const toggleValue = Boolean(form && toggleName && form.values[toggleName]);
   const [pretty, setPretty] = useState(true);
@@ -237,7 +240,7 @@ export function Textarea({ node }: ComponentRenderProps) {
       {readOnly && isJson ? (
         <div className="mb-2 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/60">
           <span className="text-sm font-medium text-slate-700 dark:text-slate-200">Mostrar JSON</span>
-          <button
+          <FeedbackButton
             type="button"
             role="switch"
             aria-checked={pretty}
@@ -248,7 +251,7 @@ export function Textarea({ node }: ComponentRenderProps) {
               <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${pretty ? 'translate-x-[18px]' : 'translate-x-[2px]'}`} />
             </span>
             <span className="min-w-[76px] text-right">{pretty ? (typeof p.onLabel === 'string' ? p.onLabel : '') : (typeof p.offLabel === 'string' ? p.offLabel : '')}</span>
-          </button>
+          </FeedbackButton>
         </div>
       ) : null}
       <div className="relative">
@@ -342,51 +345,86 @@ export function Textarea({ node }: ComponentRenderProps) {
               aria-label="Buscar en el JSON"
               className="w-36 rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
             />
-            <button
+            <FeedbackButton
               type="button"
               onClick={() => goToMatch(matchIndex - 1)}
               aria-label="Coincidencia anterior"
               className={searchNavButton}
             >
               <i className="fa-solid fa-chevron-up text-[10px]" aria-hidden="true" />
-            </button>
-            <button
+            </FeedbackButton>
+            <FeedbackButton
               type="button"
               onClick={() => goToMatch(matchIndex + 1)}
               aria-label="Coincidencia siguiente"
               className={searchNavButton}
             >
               <i className="fa-solid fa-chevron-down text-[10px]" aria-hidden="true" />
-            </button>
+            </FeedbackButton>
             <span className="w-10 text-center font-mono text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
               {query.trim() ? (matches.length ? `${matchIndex + 1}/${matches.length}` : '0/0') : '–'}
             </span>
-            <button
+            <FeedbackButton
               type="button"
               onClick={() => setSearchOpen(false)}
               aria-label="Cerrar búsqueda"
               className={searchNavButton}
             >
               <i className="fa-solid fa-xmark text-[10px]" aria-hidden="true" />
-            </button>
+            </FeedbackButton>
           </div>
         ) : null}
       </div>
-      {isJson ? (
+      {isJson || filePick ? (
         <div className="mt-1.5 flex items-center justify-end gap-3 text-[11px] text-slate-500 dark:text-slate-400">
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => setSearchOpen((v) => !v)}
-            aria-label="Buscar en el JSON"
-            title="Buscar en el JSON (Enter: siguiente, Shift+Enter: anterior)"
-            className={`rounded p-1 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 ${searchOpen ? 'text-blue-600 dark:text-blue-400' : ''}`}
-          >
-            <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
-          </button>
-          <span className="font-mono tabular-nums">
-            Ln {caret.line}, Col {caret.col}
-          </span>
+          {filePick ? (
+            <>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file || !form) return;
+                  void file.text().then((text) => {
+                    const next = isJson ? reformatJson(text, true) ?? text : text;
+                    form.setValue(name, next);
+                    applyValidation(next);
+                  });
+                }}
+              />
+              <FeedbackButton
+                type="button"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="Cargar archivo JSON"
+                title="Cargar archivo JSON"
+                className="flex items-center gap-1 rounded p-1 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+              >
+                <i className="fa-solid fa-folder-open" aria-hidden="true" />
+                Cargar archivo
+              </FeedbackButton>
+            </>
+          ) : null}
+          {isJson ? (
+            <FeedbackButton
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setSearchOpen((v) => !v)}
+              aria-label="Buscar en el JSON"
+              title="Buscar en el JSON (Enter: siguiente, Shift+Enter: anterior)"
+              className={`rounded p-1 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 ${searchOpen ? 'text-blue-600 dark:text-blue-400' : ''}`}
+            >
+              <i className="fa-solid fa-magnifying-glass" aria-hidden="true" />
+            </FeedbackButton>
+          ) : null}
+          {isJson ? (
+            <span className="font-mono tabular-nums">
+              Ln {caret.line}, Col {caret.col}
+            </span>
+          ) : null}
         </div>
       ) : null}
       {error ? (

@@ -16,7 +16,7 @@
 | `editTitle` | string | No | `title` | Título alternativo en modo edición (con fila activa). |
 | `description` | string | No | — | Texto secundario bajo el título. |
 | `icon` | string | No | — | Clase FA a la izquierda del título. |
-| `feedback` | string | No | `both` | Feedback de clic del botón X (`both` \| `press` \| `ripple` \| `none`). |
+| `feedback` | string | No | `both` | Feedback de clic del botón X (`both` \| `press` \| `ripple` \| `pulse` \| `none`). |
 
 > El cierre se declara en el nodo: `"action": { "type": "CLOSE_MODAL", "targetId": "..." }` (los hijos del modal, p. ej. Cancelar, lo disparan).
 

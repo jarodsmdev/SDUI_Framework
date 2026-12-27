@@ -34,7 +34,7 @@
 | `label` | string | **Obligatorio** (salvo en separadores). |
 | `icon` | string | Clase FA opcional. |
 | `variant` | string | `danger` \| `primary` \| otro (estilo neutro). |
-| `feedback` | string | No | Feedback de clic (`both` \| `press` \| `ripple` \| `none`) — ver [BUTTON](button.md#valores-aceptados). |
+| `feedback` | string | No | Feedback de clic (`both` \| `press` \| `ripple` \| `pulse` \| `none`) — ver [BUTTON](button.md#valores-aceptados). |
 | `action` | object | Acción a ejecutar con la fila como payload. |
 | `separator` | boolean | `{"separator": true}` dibuja una línea separadora (no requiere `label`). |
 

@@ -16,7 +16,7 @@
 | `variant` | string | No | `primary` | Estilo visual. |
 | `icon` | string | No | — | Clase completa de Font Awesome (p. ej. `fa-solid fa-plus`). |
 | `htmlType` | string | No | `button` | Tipo HTML del `<button>`: `button`, `submit` o `reset`. |
-| `feedback` | string | No | `both` | Feedback de clic: escala + onda, solo escala, solo onda o desactivado. |
+| `feedback` | string | No | `both` | Feedback de clic: escala + onda, solo escala, solo onda, pulsación o desactivado. |
 
 > La acción no va en `properties`: se declara en el nodo como `"action": { ... }`.
 
@@ -39,6 +39,7 @@
 | `both` (default) | Escala al presionar (`active:scale-[0.97]`) + onda (ripple) desde el punto del clic. |
 | `press` | Solo la escala al presionar. |
 | `ripple` | Solo la onda desde el punto del clic. |
+| `pulse` | Animación de pulsación al presionar (escala 1 → 1.4 → 0.9 → 1, `0.4s`); sin onda. |
 | `none` | Sin feedback de clic. |
 
 `icon`: cualquier clase FA, p. ej. `fa-solid fa-plus`, `fa-solid fa-trash`, `fa-solid fa-pen`.

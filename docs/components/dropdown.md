@@ -15,7 +15,7 @@
 | `items` | array | **Sí** | — | Ítems del menú (no vacío). |
 | `label` | string | No | — | Texto del trigger (si no, solo ícono). |
 | `icon` | string | No | — | Clase FA del trigger. |
-| `feedback` | string | No | `both` | Feedback de clic del trigger (`both` \| `press` \| `ripple` \| `none`). |
+| `feedback` | string | No | `both` | Feedback de clic del trigger (`both` \| `press` \| `ripple` \| `pulse` \| `none`). |
 
 ## Valores aceptados
 
@@ -28,7 +28,7 @@
 | `label` | string | **Sí** | Texto del ítem. |
 | `icon` | string | No | Clase FA a la izquierda. |
 | `variant` | string | No | `danger` \| `primary` \| otro (neutro). |
-| `feedback` | string | No | Feedback de clic del ítem (`both` \| `press` \| `ripple` \| `none`). |
+| `feedback` | string | No | Feedback de clic del ítem (`both` \| `press` \| `ripple` \| `pulse` \| `none`). |
 | `action` | object | No | Acción a ejecutar (payload = fila activa si viene de `TABLE`). |
 
 **Separador:**

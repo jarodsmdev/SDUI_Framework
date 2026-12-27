@@ -238,7 +238,10 @@ function App() {
     switch (action.type) {
       case 'OPEN_MODAL':
         if (action.targetId) {
-          setActiveRow(payload ?? null)
+          // clearRow: abrir el modal sin fila activa (p. ej. Importar) para que
+          // el FORM submita POST al endpoint sin sufijo /{id}.
+          const clearRow = action.payload?.clearRow === true
+          setActiveRow(clearRow ? null : (payload ?? null))
           setOpenModals((m) => ({ ...m, [action.targetId!]: true }))
         }
         break

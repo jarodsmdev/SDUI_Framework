@@ -1,11 +1,18 @@
 package com.lbriones.sui.core.application;
 
+import com.lbriones.sui.adapters.in.web.dto.ImportConfigRequest;
+import com.lbriones.sui.adapters.in.web.dto.ImportConfigResponse;
+import com.lbriones.sui.adapters.in.web.dto.UiConfigurationResponse;
 import com.lbriones.sui.core.domain.configuration.UiConfigurationRecord;
 import com.lbriones.sui.core.domain.configuration.ViewConfiguration;
+import com.lbriones.sui.core.domain.model.PagedResult;
+import com.lbriones.sui.core.domain.validation.ValidationException;
 import com.lbriones.sui.core.ports.UiConfigurationPort;
-import com.lbriones.sui.core.validation.ValidationException;
-import java.time.Instant;
-import java.util.UUID;
+import java.util.List;
+import java.util.NoSuchElementException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import tools.jackson.databind.ObjectMapper;
 
 @Service
 @RequiredArgsConstructor
@@ -14,6 +21,7 @@ public class UiConfigurationAdminService {
 
     private final UiConfigurationPort port;
     private final ConfigurationValidationService validationService;
+    private final ObjectMapper objectMapper;
 
     public List<UiConfigurationRecord> list() {
         return port.findAll();
@@ -49,57 +57,57 @@ public class UiConfigurationAdminService {
     }
 
     public ImportConfigResponse validateImport(ImportConfigRequest request) {
-        if (request.fileContent == null || request.fileContent.isBlank()) {
-            return new ImportConfigResponse(false, "El archivo JSON está vacío o es nulo", null, null, "El archivo JSON está vacío");
+        if (request.module() == null || request.module().isBlank()) {
+            return new ImportConfigResponse(false, "El modulo es obligatorio", null, null, "El modulo es obligatorio");
+        }
+        if (request.fileContent() == null || request.fileContent().isBlank()) {
+            return new ImportConfigResponse(false, "El archivo JSON esta vacio", null, null, "El archivo JSON esta vacio");
         }
         try {
-            var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-            var config = mapper.readValue(request.fileContent, com.lbriones.sui.core.domain.configuration.ViewConfiguration.class);
-            if (request.module() == null || request.module().isBlank()) {
-                return new ImportConfigResponse(false, "El módulo es obligatorio", null, null, "El módulo es obligatorio");
+            ViewConfiguration config = objectMapper.readValue(request.fileContent(), ViewConfiguration.class);
+            if (config.viewId() == null || config.viewId().isBlank()) {
+                return new ImportConfigResponse(false, "El viewId es obligatorio", null, null, "El JSON no define viewId");
             }
-            if (request.viewId() == null || request.viewId().isBlank()) {
-                return new ImportConfigResponse(false, "El viewId es obligatorio", null, null, "El viewId es obligatorio");
+            if (config.schemaVersion() == null || config.schemaVersion().isBlank()) {
+                return new ImportConfigResponse(false, "El schemaVersion es obligatorio", null, null, "El JSON no define schemaVersion");
             }
-            if (request.schemaVersion() == null || request.schemaVersion().isBlank()) {
-                return new ImportConfigResponse(false, "El schemaVersion es obligatorio", null, null, "El schemaVersion es obligatorio");
-            }
-            return new ImportConfigResponse(true, "Configuración válida", request.viewId(), request.module(), null);
+            validationService.validate(config);
+            return new ImportConfigResponse(true, "Configuracion valida", config.viewId(), request.module(), null);
+        } catch (ValidationException e) {
+            return new ImportConfigResponse(false, "Configuracion invalida", null, null, String.join("; ", e.getErrors()));
         } catch (Exception e) {
             return new ImportConfigResponse(false, "Error al parsear JSON: " + e.getMessage(), null, null, e.getMessage());
         }
     }
 
     public UiConfigurationResponse importConfig(ImportConfigRequest request) {
-        var validation = validateImport(request);
-        if (!validation.valid) {
-            throw new ValidationException(java.util.List.of(new com.lbriones.sui.core.domain.validation.ValidationError(
-                    "import", validation.errorMessage)));
+        ImportConfigResponse validation = validateImport(request);
+        if (!validation.valid()) {
+            throw new ValidationException(List.of(validation.errorMessage()));
         }
-        // Simulación de importación - en producción persistiría la configuración
+        try {
+            ViewConfiguration configuration = objectMapper.readValue(request.fileContent(), ViewConfiguration.class);
+            UiConfigurationRecord record = port.insert(configuration, request.module(), SOURCE_ADMIN);
+            return toResponse(record);
+        } catch (ValidationException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ValidationException(List.of("Error al importar: " + e.getMessage()));
+        }
+    }
+
+    private UiConfigurationResponse toResponse(UiConfigurationRecord record) {
         return new UiConfigurationResponse(
-                java.util.UUID.randomUUID(),
-                request.viewId(),
-                request.module(),
-                request.schemaVersion(),
-                request.configurationVersion() != null ? request.configurationVersion() : 1,
-                "PUBLISHED",
-                "ADMIN",
-                java.time.Instant.now(),
-                java.time.Instant.now(),
-                com.lbriones.sui.core.domain.configuration.ViewConfiguration.builder()
-                    .viewId(request.viewId())
-                    .module(request.module())
-                    .schemaVersion(request.schemaVersion())
-                    .configurationVersion(request.configurationVersion() != null ? request.configurationVersion() : 1)
-                    .layout(com.lbriones.sui.core.domain.configuration.ViewConfiguration.ViewConfigurationBuilder.newBuilder()
-                        .id(request.viewId())
-                        .type("PAGE")
-                        .properties(java.util.Collections.emptyMap())
-                        .children(java.util.Collections.emptyList())
-                        .build())
-                    .build()
-                    .build()
+                record.id(),
+                record.viewId(),
+                record.module(),
+                record.schemaVersion(),
+                record.configurationVersion(),
+                record.status(),
+                record.source(),
+                record.createdAt(),
+                record.updatedAt(),
+                record.configuration()
         );
     }
 }

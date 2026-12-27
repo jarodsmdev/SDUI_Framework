@@ -16,7 +16,7 @@
 | `applyLabel` | string | No | — | Si se declara, agrega el botón **Aplicar** (envía sin cerrar + reformatea `formatToggle`). |
 | `title` | string | No | — | Título opcional del formulario. |
 | `description` | string | No | — | Descripción opcional. |
-| `feedback` | string | No | `both` | Feedback de clic de Cancelar/Aplicar/Guardar (`both` \| `press` \| `ripple` \| `none`). |
+| `feedback` | string | No | `both` | Feedback de clic de Cancelar/Aplicar/Guardar (`both` \| `press` \| `ripple` \| `pulse` \| `none`). |
 
 > La acción va en el nodo: `"action": { "type": "API", "endpoint": "/api/v1/users", "method": "POST" }`.
 

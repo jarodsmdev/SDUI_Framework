@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ActionDefinition, ComponentRenderProps } from '../../types/sdui';
 import { FeedbackButton, feedbackMode } from './feedback';
 import { FormContext, type FormValue, type FormValues } from './FormContext';
@@ -17,6 +17,7 @@ export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderPro
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmWord, setConfirmWord] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const title = String(p.title ?? 'Confirmar');
   const description = typeof p.description === 'string' ? p.description : undefined;
@@ -112,6 +113,7 @@ export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderPro
                 <span className={fieldLabel}>{inputLabel}</span>
                 <div className="relative">
                   <input
+                    ref={inputRef}
                     type="text"
                     value={confirmWord}
                     onChange={(e) => setConfirmWord(e.target.value)}
@@ -120,10 +122,25 @@ export function ConfirmModal({ node, renderChild, onAction }: ComponentRenderPro
                     className={`${inputControl} pr-10 ${confirmBorder}`}
                   />
                   {typed !== '' ? (
-                    <i
-                      className={`fa-solid absolute right-3.5 top-1/2 -translate-y-1/2 ${textMatches ? 'fa-circle-check text-emerald-500' : 'fa-circle-xmark text-rose-500'}`}
-                      aria-hidden="true"
-                    />
+                    textMatches ? (
+                      <i
+                        className="fa-solid fa-circle-check absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-500"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <FeedbackButton
+                        type="button"
+                        mode="pulse"
+                        onClick={() => {
+                          setConfirmWord('');
+                          inputRef.current?.focus();
+                        }}
+                        aria-label="Limpiar"
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 border-0 bg-transparent p-0 leading-none"
+                      >
+                        <i className="fa-solid fa-circle-xmark text-rose-500" aria-hidden="true" />
+                      </FeedbackButton>
+                    )
                   ) : null}
                 </div>
                 {typed !== '' && !textMatches ? (

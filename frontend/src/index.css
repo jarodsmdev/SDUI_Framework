@@ -98,6 +98,27 @@ input[type='number'] {
   }
 }
 
+/* Pulsación al presionar: usa la propiedad `scale` (no `transform`) para
+   componerse con `translate`/`transform` del elemento sin pisarlos. */
+@keyframes sdui-pulse-click {
+  0% {
+    scale: 1;
+  }
+  35% {
+    scale: 1.4;
+  }
+  70% {
+    scale: 0.9;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+.sdui-pulse-click:active {
+  animation: sdui-pulse-click 0.4s ease-out;
+}
+
 @keyframes sdui-progress-indeterminate {
   0% {
     transform: translateX(-100%);

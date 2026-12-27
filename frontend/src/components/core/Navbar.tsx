@@ -1,5 +1,6 @@
 import type { ComponentRenderProps } from '../../types/sdui';
 import { useSdui } from './SduiContext';
+import { FeedbackButton } from './feedback';
 import { iconClass } from './icons';
 import { navTargetsOf } from './navTargets';
 
@@ -31,7 +32,7 @@ export function Navbar({ node, renderChild, onAction, content }: ComponentRender
       <div className="mx-auto flex min-h-screen max-w-[1600px]">
         <aside className={`relative hidden shrink-0 border-r border-slate-200 bg-white transition-[width] duration-200 dark:border-slate-800 dark:bg-slate-900 lg:flex lg:flex-col ${sidebarCollapsed ? 'w-[84px]' : 'w-72'}`}>
           {collapsible ? (
-            <button
+            <FeedbackButton
               type="button"
               onClick={toggleSidebar}
               className="absolute -right-3 top-6 z-30 inline-flex h-6 w-6 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:bg-slate-50 hover:text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200"
@@ -39,7 +40,7 @@ export function Navbar({ node, renderChild, onAction, content }: ComponentRender
               title={sidebarCollapsed ? 'Expandir menú' : 'Colapsar menú'}
             >
               <i className={`fa-solid ${sidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'} text-[10px]`} aria-hidden="true" />
-            </button>
+            </FeedbackButton>
           ) : null}
 
           <div className="flex h-16 items-center gap-3 border-b border-slate-200 px-4 dark:border-slate-800">
@@ -88,7 +89,7 @@ export function Navbar({ node, renderChild, onAction, content }: ComponentRender
                 {mobileNav && navTargets.length > 0 ? (
                   <div className="flex rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-950 lg:hidden">
                     {navTargets.map((item) => (
-                      <button
+                      <FeedbackButton
                         key={item.targetViewId || item.label}
                         type="button"
                         onClick={() => navigate(item.targetViewId)}
@@ -96,12 +97,12 @@ export function Navbar({ node, renderChild, onAction, content }: ComponentRender
                         className={`inline-flex h-9 w-9 items-center justify-center rounded-lg ${item.targetViewId === viewId ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-100' : 'text-slate-500 dark:text-slate-400'}`}
                       >
                         <i className={item.icon} aria-hidden="true" />
-                      </button>
+                      </FeedbackButton>
                     ))}
                   </div>
                 ) : null}
                 {themeToggle ? (
-                  <button
+                  <FeedbackButton
                     type="button"
                     onClick={toggleTheme}
                     className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
@@ -109,7 +110,7 @@ export function Navbar({ node, renderChild, onAction, content }: ComponentRender
                     title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
                   >
                     <i className={`fa-solid ${theme === 'dark' ? 'fa-sun' : 'fa-moon'}`} aria-hidden="true" />
-                  </button>
+                  </FeedbackButton>
                 ) : null}
               </div>
             </div>

@@ -1,5 +1,6 @@
 import type { ComponentRenderProps } from '../../types/sdui';
 import { useSdui } from './SduiContext';
+import { FeedbackButton } from './feedback';
 import { iconClass } from './icons';
 
 export function NavItem({ node, onAction }: ComponentRenderProps) {
@@ -12,7 +13,7 @@ export function NavItem({ node, onAction }: ComponentRenderProps) {
   const active = targetViewId !== '' && targetViewId === viewId;
 
   return (
-    <button
+    <FeedbackButton
       type="button"
       onClick={() => {
         if (targetViewId) void onAction?.({ type: 'NAVIGATE', targetViewId });
@@ -22,6 +23,6 @@ export function NavItem({ node, onAction }: ComponentRenderProps) {
     >
       <i className={`${icon} w-4 shrink-0 text-center ${active ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500'}`} aria-hidden="true" />
       {!sidebarCollapsed && <span className="truncate">{label}</span>}
-    </button>
+    </FeedbackButton>
   );
 }

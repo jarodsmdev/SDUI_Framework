@@ -20,6 +20,7 @@
 | `readOnly` | boolean | No | `false` | Solo lectura (fuera de un `FORM` toma `activeRow`). |
 | `json` | boolean | No | `false` | Activa el modo JSON (validación + numeración + búsqueda). |
 | `jsonSchema` | string | No | `view` | Esquema Zod: `"view"` valida contra `viewConfigurationSchema`. |
+| `filePick` | boolean | No | `false` | Muestra el botón **Cargar archivo** que lee un `.json` desde disco y lo escribe en el campo (solo dentro de un `FORM`, no `readOnly`). |
 | `formatToggle` | string | No | — | Nombre de campo booleano del formulario que reformatea el valor (pretty/minified) al cambiar su switch. |
 | `defaultValue` | string | No | `""` | Valor inicial. |
 | `onLabel` | string | No | — | Texto del switch "Mostrar JSON" en estado **activado** (solo `readOnly` + `json`). |
@@ -63,6 +64,18 @@
   "properties": { "name": "configuration", "label": "Configuración JSON", "rows": 20, "readOnly": true, "json": true, "onLabel": "FORMATTED", "offLabel": "RAW" }
 }
 ```
+
+### Importación de configuración (carga de archivo)
+
+```json
+{
+  "id": "import-file-content",
+  "type": "TEXTAREA",
+  "properties": { "name": "fileContent", "label": "Configuración JSON", "rows": 16, "json": true, "jsonSchema": "view", "filePick": true, "required": true }
+}
+```
+
+> Con `filePick: true` aparece un botón **Cargar archivo** junto a la búsqueda: abre un selector de `.json`, carga su contenido en el campo (formateado si `json: true`) y ejecuta la validación normal.
 
 ## Notas
 

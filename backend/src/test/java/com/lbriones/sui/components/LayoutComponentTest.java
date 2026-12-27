@@ -1,14 +1,14 @@
 package com.lbriones.sui.components;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import com.lbriones.sui.components.layout.LayoutComponent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+
+import com.lbriones.sui.components.layout.LayoutComponent;
 
 class LayoutComponentTest {
 

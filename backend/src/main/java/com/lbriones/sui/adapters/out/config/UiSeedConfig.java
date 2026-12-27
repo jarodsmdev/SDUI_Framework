@@ -295,6 +295,9 @@ public class UiSeedConfig {
                                                         "action", Map.of("type", "COPY_CONFIG")),
                                                 Map.of("label", "Descargar", "icon", "fa-solid fa-download", "variant", "secondary",
                                                         "action", Map.of("type", "DOWNLOAD_CONFIG")),
+                                                Map.of("label", "Importar", "icon", "fa-solid fa-file-import", "variant", "secondary",
+                                                        "action", Map.of("type", "OPEN_MODAL", "targetId", "admin-config-import-modal",
+                                                                "payload", Map.of("clearRow", true))),
                                                 Map.of("separator", true),
                                                 Map.of("label", "Eliminar", "icon", "fa-solid fa-trash", "variant", "danger",
                                                         "action", Map.of("type", "OPEN_MODAL", "targetId", "admin-config-delete-modal"))
@@ -356,14 +359,32 @@ public class UiSeedConfig {
                                 ),
                                 new ActionDefinition("CLOSE_MODAL", null, null, null, null, "admin-config-clone-modal", null, null, null),
                                 null),
+                        new UiNode("admin-config-import-modal", "MODAL",
+                                Map.of("title", "Importar configuración", "icon", "fa-solid fa-file-import",
+                                        "description", "Carga un archivo JSON o pega el contenido de una configuración exportada. Se validará antes de importar."),
+                                List.of(
+                                        new UiNode("admin-import-form", "FORM",
+                                                Map.of("submitLabel", "Importar"),
+                                                List.of(
+                                                        new UiNode("import-module", "INPUT", Map.of("name", "module", "label", "Módulo", "placeholder", "users / products / orders / admin", "inputType", "TEXT", "required", true), null, null, null),
+                                                        new UiNode("import-file-content", "TEXTAREA", Map.of("name", "fileContent", "label", "Configuración JSON", "placeholder", "{ \"viewId\": \"...\", \"schemaVersion\": \"1.0\", \"layout\": { ... } }", "required", true, "json", true, "jsonSchema", "view", "rows", 16, "filePick", true), null, null, null)
+                                                ),
+                                                new ActionDefinition("API", "admin.configs.import", "/api/v1/ui/admin/configurations/import", "POST", null, null, null, null, "Configuración importada correctamente."),
+                                                null)
+                                ),
+                                new ActionDefinition("CLOSE_MODAL", null, null, null, null, "admin-config-import-modal", null, null, null),
+                                null),
                         new UiNode("admin-config-delete-modal", "CONFIRM_MODAL",
                                 Map.of(
                                         "title", "Eliminar configuración",
                                         "icon", "fa-solid fa-trash",
-                                        "description", "Esta acción no se puede deshacer. Confirma para eliminar la configuración seleccionada.",
+                                        "description", "Esta acción no se puede deshacer. Escribe la palabra de confirmación para eliminar la configuración seleccionada.",
                                         "confirmLabel", "Eliminar",
                                         "cancelLabel", "Cancelar",
-                                        "variant", "danger"
+                                        "variant", "danger",
+                                        "confirmationMode", "REQUIRE_TEXT",
+                                        "requiredText", "eliminar",
+                                        "inputLabel", "Escribe \"eliminar\" para confirmar"
                                 ),
                                 null,
                                 new ActionDefinition("API", "admin.configs.delete", "/api/v1/ui/admin/configurations/{id}", "DELETE", null, null, null, null, null),

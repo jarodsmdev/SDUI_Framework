@@ -18,7 +18,7 @@
 | `confirmLabel` | string | No | `Confirmar` | Texto del botón de confirmación. |
 | `cancelLabel` | string | No | `Cancelar` | Texto del botón de cancelar. |
 | `variant` | string | No | `danger` | Estilo del botón de confirmación. |
-| `feedback` | string | No | `both` | Feedback de clic de Confirmar/Cancelar/X (`both` \| `press` \| `ripple` \| `none`). |
+| `feedback` | string | No | `both` | Feedback de clic de Confirmar/Cancelar/X (`both` \| `press` \| `ripple` \| `pulse` \| `none`). |
 | `confirmationMode` | string | No | `DEFAULT` | `DEFAULT` \| `REQUIRE_TEXT`: exige escribir una frase antes de confirmar. |
 | `requiredText` | string | No | — | Frase que debe coincidir (obligatorio si `confirmationMode` es `REQUIRE_TEXT`). |
 | `inputLabel` | string | No | `Escribe "{requiredText}" para confirmar` | Mensaje/etiqueta sobre el campo de texto. |
@@ -102,4 +102,4 @@
 - El encabezado muestra icono + título centrados; la descripción queda **entre las dos líneas** (debajo del separador del título y encima de los botones).
 - `children` arbitrarios (INPUT/CHECKBOX/TEXT/BUTTON) comparten `FormContext`; el botón de confirmación aparece solo si hay `action`.
 - Tras el éxito: toast (con `successMessage` o genérico) + `REFRESH_DATA`/cierre según la configuración de la vista.
-- **`REQUIRE_TEXT`**: el campo de texto vive entre el contenido y los botones, con borde verde ✓ al coincidir y rojo ✗ mientras no; la comparación **recorta espacios** y por defecto **no distingue mayúsculas** (`caseSensitive: true` lo activa). `requiredText` vacío deja el botón permanentemente deshabilitado (el backend rechaza esa configuración). Presionar `Enter` en el campo **no** ejecuta la acción (no hay `<form>` envolvente). El texto se limpia al cerrar/abrir el diálogo.
+- **`REQUIRE_TEXT`**: el campo de texto vive entre el contenido y los botones, con borde verde ✓ al coincidir y rojo ✗ mientras no; al escribir de más, el ✗ es un **botón con `cursor: pointer`** que limpia el texto con animación de pulsación (`feedback: "pulse"`). La comparación **recorta espacios** y por defecto **no distingue mayúsculas** (`caseSensitive: true` lo activa). `requiredText` vacío deja el botón permanentemente deshabilitado (el backend rechaza esa configuración). Presionar `Enter` en el campo **no** ejecuta la acción (no hay `<form>` envolvente). El texto se limpia al cerrar/abrir el diálogo.
