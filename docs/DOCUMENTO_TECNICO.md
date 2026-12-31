@@ -10,7 +10,7 @@ Este documento define las tecnologías, decisiones técnicas y el estado definit
 
 ## 2. Alcance técnico del PoC (implementado)
 
-- Backend Java 17 + Spring Boot 4.0.11 (Maven, módulo único con separación hexagonal por paquetes).
+- Backend Java 17 + Spring Boot 4.0.11 (Maven, módulo único con arquitectura MVC por funcionalidades).
 - Frontend React + TypeScript (Vite) con renderizado dinámico por JSON.
 - Core SDUI sin lógica de negocio de usuarios/productos/órdenes.
 - Catálogo backend de componentes SDUI (contratos/propiedades/validadores).
@@ -60,29 +60,42 @@ Este documento define las tecnologías, decisiones técnicas y el estado definit
 
 ### 4.1 Estilo
 
-- Monolito modular con separación hexagonal por paquetes.
-- Dependencias hacia adentro: `adapters -> core (ports/domain/application)`.
-- El core no importa modelos de negocio concretos.
+- Monolito modular con **MVC por funcionalidades (features)**: cada feature sigue `Controller → Service → DAO → Repository → Entity`, con `model`/`dto`/`mapper` separados del modelo JPA.
+- `common/` concentra lo transversal (CORS, ProblemDetail, `PageResponse`).
+- El core (`core/domain`, `core/ports`, `core/component`, `core/configuration`) no importa modelos de negocio concretos.
 
 ### 4.2 Estructura real
 
 ```text
 backend/src/main/java/com/lbriones/sui/
+├── common/
+│   ├── config/                  (CorsConfig)
+│   ├── exception/               (GlobalExceptionHandler, BusinessException, ResourceNotFoundException — ProblemDetail)
+│   └── response/                (PageResponse)
 ├── core/
-│   ├── domain/configuration/    (UiNode, ActionDefinition, DataSourceDefinition, ViewConfiguration, UiConfigurationRecord)
-│   ├── domain/validation/       (ValidationResult, ValidationException)
+│   ├── domain/                  (ViewConfiguration, UiNode, ActionDefinition, DataSourceDefinition, UiConfigurationRecord, PagedResult, validation/*)
 │   ├── ports/                   (SduiComponent, UiConfigurationPort)
-│   └── application/             (ComponentRegistry, ConfigurationValidationService, UiConfigurationService, UiConfigurationAdminService)
-├── components/                  (button, checkbox, confirmmodal, dropdown, form, input, modal, page, select, table, text, textarea)
-├── modules/
-│   ├── users/domain/            (User, UserRole, UserRepositoryPort)
-│   ├── products/domain/         (Product, ProductRepositoryPort)
-│   └── orders/domain/           (Order, OrderRepositoryPort)
-└── adapters/
-    ├── in/web/                  (controllers incl. UiConfigurationAdminController, dto, cors, ApiExceptionHandler)
-    └── out/
-        ├── config/              (UiSeedConfig)
-        └── persistence/         (entity, repository, adapter JPA)
+│   ├── component/               (ComponentRegistry — descubre componentes vía Spring DI)
+│   └── configuration/           (feature de configuración UI)
+│       ├── controller/          (UiViewController, UiConfigurationAdminController)
+│       ├── service/             (UiConfigurationService, UiConfigurationAdminService)
+│       ├── validator/           (ConfigurationValidationService)
+│       ├── dao/                 (UiConfigurationDao implements UiConfigurationPort)
+│       ├── repository/          (UiConfigurationJpaRepository)
+│       ├── entity/              (UiConfigurationEntity — columna source)
+│       ├── dto/                 (Save/Clone/Import/Response)
+│       └── seed/                (UiSeedConfig — seed de 5 vistas)
+├── components/                  (button, checkbox, confirmmodal, dropdown, form, input, layout, listbox, modal, navbar, navitem, page, pagination, progressbar, select, table, text, textarea)
+└── modules/{users,products,orders}/   (misma estructura por feature)
+    ├── controller/              (solo HTTP)
+    ├── service/                 (@Transactional + lógica de negocio)
+    ├── dao/                     (acceso a persistencia)
+    ├── repository/              (Spring Data JPA)
+    ├── entity/                  (JPA separada del modelo)
+    ├── model/                   (POJOs sin JPA)
+    ├── dto/                     (requests/responses)
+    ├── mapper/                  (MapStruct)
+    └── validator/               (users)
 ```
 
 ```text
@@ -177,9 +190,9 @@ frontend/src/
 
 ### 6.3 Reglas
 
-- Modelos de dominio y puertos sin anotaciones JPA.
-- Entidades JPA separadas en adaptador de persistencia.
-- Repositorios de dominio = interfaces; implementación JPA en adapters.
+- Modelos de negocio (`modules/*/model`) sin anotaciones JPA; las entidades viven en `modules/*/entity`.
+- El DAO de cada feature centraliza el acceso a persistencia y resuelve relaciones (p. ej. `OrderDAO` inyecta `UserJpaRepository`/`ProductJpaRepository`).
+- Puertos del framework conservados como interfaces en `core/ports` (`UiConfigurationPort` la implementa `core/configuration/dao/UiConfigurationDao`).
 - `UserResponse` no expone `password`.
 
 ## 7. API REST (actual)
@@ -262,9 +275,9 @@ Base: `/api/v1`
 
 ## 12. Pendientes / evolución recomendada
 
-1. Maven multi-módulo real (`core/components/adapters/modules/application`).
+1. Maven multi-módulo real (separar `core`/`components`/`modules`/`common` en módulos Maven independientes).
 2. NetworkNT JSON Schema + versionado formal de contrato.
 3. CRUD genérico controlado `/api/v1/data/{model}` con allowlist/metadata.
 4. Flyway/migraciones versionadas (cuando se defina estrategia de BD).
 5. AuthN/AuthZ backend (Spring Security) y permisos por acción/modelo.
-6. Tests automatizados (validación config, adapters, flujo UI) y CI.
+6. Tests automatizados (validación config, DAOs/services, flujo UI) y CI.

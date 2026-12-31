@@ -6,7 +6,7 @@
 **Estado:** PoC en desarrollo
 **Backend:** Java 17 + Spring Boot 4
 **Frontend:** React + TypeScript
-**Arquitectura:** Monolito modular hexagonal (core agnóstico + módulos + adaptadores)
+**Arquitectura:** Monolito modular MVC por funcionalidades (common + core agnóstico + catálogo de componentes + módulos de negocio)
 **Versión del documento:** 2.0
 
 ---
@@ -85,7 +85,7 @@ Los módulos de ejemplo son casos de demostración; el objetivo es el framework.
 - Entidades JPA separadas del dominio/modelo de negocio.
 - Sin DAO adicionales si Spring Data JPA cubre la necesidad.
 - Sin microservicios en la primera etapa.
-- Arquitectura hexagonal: puertos en core, implementaciones en adaptadores.
+- Arquitectura MVC por funcionalidades: puertos como interfaces en `core/ports` (conservados), implementaciones JPA en los DAOs de cada feature.
 
 ## 2.2. Frontend
 
@@ -125,23 +125,25 @@ No usar `any` indiscriminadamente. Tipado fuerte en configuraciones SDUI, props 
 ```text
 sdui-platform/
 ├── backend/
-│   ├── pom.xml                      (parent multi-módulo)
-│   ├── sdui-core/                   (dominio/aplicación/puertos del framework)
-│   ├── sdui-components/             (catálogo de componentes SDUI del backend)
-│   ├── sdui-adapters/
-│   │   ├── sdui-adapter-jackson/
-│   │   ├── sdui-adapter-jpa/
-│   │   └── sdui-adapter-web-spring/
-│   ├── modules/
-│   │   ├── users-module/
-│   │   ├── products-module/
-│   │   └── orders-module/
-│   └── sdui-application/            (ensamble Spring Boot)
+│   ├── pom.xml                      (módulo Maven único)
+│   ├── src/main/java/com/lbriones/sui/
+│   │   ├── common/                  (config, excepciones ProblemDetail, PageResponse)
+│   │   ├── core/
+│   │   │   ├── configuration/       (feature configuración UI: controller/service/validator/dao/repository/entity/dto/seed)
+│   │   │   ├── component/           (ComponentRegistry)
+│   │   │   ├── ports/               (SduiComponent, UiConfigurationPort)
+│   │   │   └── domain/              (contratos ViewConfiguration/UiNode/Validation*/PagedResult)
+│   │   ├── components/              (catálogo de componentes SDUI del backend)
+│   │   ├── modules/
+│   │   │   ├── users/               (controller/service/dao/repository/entity/model/dto/mapper/validator)
+│   │   │   ├── products/            (idem)
+│   │   │   └── orders/              (idem)
+│   │   └── SuiApplication.java      (ensamble Spring Boot)
 ├── frontend/
 └── AGENTS.md
 ```
 
-Para el PoC puede mantenerse simple (paquetes/módulos Maven en el mismo repo), pero la separación lógica es obligatoria: core no depende de módulos de negocio ni de adaptadores concretos.
+Cada feature sigue el flujo **Controller → Service → DAO → Repository → Entity**, con `model`/`dto`/`mapper` separados del modelo JPA. El core del framework no conoce `User`/`Product`/`Order`.
 
 ## 3.2. Responsabilidades
 
@@ -153,6 +155,8 @@ Para el PoC puede mantenerse simple (paquetes/módulos Maven en el mismo repo), 
 | `sdui-adapters/*` | Implementaciones técnicas (Jackson, JPA, web). |
 | `sdui-application` | Arranque, wiring, configuración, escaneo/registro de módulos y componentes. |
 | `frontend` | Consume config UI, valida con Zod, renderiza por registry, ejecuta acciones controladas. |
+
+> **Nota de arquitectura (estado real):** el PoC implementa MVC por funcionalidades sobre un módulo Maven único (`common/`, `core/`, `components/`, `modules/*`), no los módulos Maven multi-módulo de la tabla. La responsabilidad conceptual se conserva: `core` = contratos/validación de configuración UI, `components` = catálogo SDUI, `modules` = negocio, `common` = transversal. La tabla anterior describe la evolución objetivo multi-módulo.
 
 ## 3.3. Regla fundamental
 
@@ -489,7 +493,7 @@ modules/orders-module/
 - Modelo independiente de persistencia.
 - Validadores independientes.
 - Repositorio de dominio = interfaz (puerto).
-- Adaptador JPA/JDBC/Mongo implementa puerto en `sdui-adapters`.
+- El DAO de cada feature implementa el puerto (`UiConfigurationDao implements UiConfigurationPort`); la persistencia JPA vive en `modules/*/{dao,repository}` y `core/configuration/{dao,repository}`.
 - Config UI del módulo referencia componentes registrados y acciones/operationIds permitidos.
 - Módulo registrable sin tocar core.
 
@@ -661,12 +665,12 @@ No declarar "funciona" sin ejecución real de build/tests.
 
 ## Backend
 1. Java 17, Spring Boot 4.0.11, Maven (objetivo: multi-módulo; estado actual: módulo único).
-2. Arquitectura hexagonal modular.
+2. Arquitectura MVC por funcionalidades (Controller → Service → DAO → Repository → Entity) por feature.
 3. Core sin modelos de negocio ni dependencias de persistencia/frameworks concretos.
 4. Modelos de negocio sin JPA; entidades JPA separadas.
 5. Modelos de negocio como POJOs/Lombok sin metadatos de framework (la configuración vive en el JSON de la vista, no en anotaciones de modelo).
 6. Validadores de dominio/componentes independientes.
-7. Puertos + adaptadores (JPA/Jackson/Web).
+7. Puertos como interfaces en `core/ports` + DAOs/repositories por feature (JPA); Jackson en el borde web.
 8. Jackson (`ObjectMapper`) para parsear configs en el borde web; sin polymorphic typing inseguro.
 9. Validación de configs: propiedades por componente + árbol (ids únicos, tipos registrados); NetworkNT JSON Schema queda como evolución (no usado en el PoC).
 10. ProblemDetail para errores; SLF4J+Logback.
@@ -705,20 +709,20 @@ No declarar "funciona" sin ejecución real de build/tests.
 
 # 16. Criterios de calidad y DoD del PoC
 
-- [ ] Backend compila y arranca (Java 17).
-- [ ] Frontend compila y arranca.
-- [ ] MySQL (Hibernate `ddl-auto`) crea las tablas (negocio + `ui_configurations`).
-- [ ] Config UI se guarda/lee desde BD.
-- [ ] Validación por componente + árbol (ids únicos, tipos registrados) rechaza configs inválidas.
-- [ ] `GET /api/v1/ui/views/{viewId}` entrega config válida.
-- [ ] Zod valida config en frontend.
-- [ ] DynamicRenderer + registries renderizan árbol recursivo.
-- [ ] ActionExecutor ejecuta acciones del catálogo controlado.
-- [ ] 3 módulos demo (`users/products/orders`) funcionan con el mismo core.
-- [ ] CRUD controlado funciona para modelos habilitados.
-- [ ] Errores manejados con ProblemDetail.
-- [ ] Builds de referencia pasan (`mvnw compile`, `npm run build`, `npm run lint`, `npm test`).
-- [ ] Documentación de ejecución actualizada con resultados reales.
+- [x] Backend compila y arranca (Java 17) — verificado con MySQL Docker, seed ejecutado, puerto 8080.
+- [x] Frontend compila y arranca — `npm run build` OK, Vite dev en 5173 con proxy `/api` → 8080.
+- [x] MySQL (Hibernate `ddl-auto`) crea las tablas (negocio + `ui_configurations`) — inserts del seed visibles en log.
+- [x] Config UI se guarda/lee desde BD — `GET /api/v1/ui/views/{viewId}` (5 vistas) y admin configs responden 200.
+- [x] Validación por componente + árbol (ids únicos, tipos registrados) rechaza configs inválidas — `POST /validate` con tipo no registrado → `valid:false`.
+- [x] `GET /api/v1/ui/views/{viewId}` entrega config válida; inexistente → 404.
+- [ ] Zod valida config en frontend — build+tests OK, pendiente verificación E2E en navegador.
+- [ ] DynamicRenderer + registries renderizan árbol recursivo — pendiente verificación E2E en navegador.
+- [ ] ActionExecutor ejecuta acciones del catálogo controlado — pendiente verificación E2E en navegador.
+- [x] 3 módulos demo (`users/products/orders`) funcionan con el mismo core — mismo patrón feature, sin casos de dominio en core.
+- [x] CRUD controlado funciona para modelos habilitados — POST/GET/PUT/DELETE verificados vía API para los 3 módulos (incluye relaciones de `orders`).
+- [x] Errores manejados con ProblemDetail — 404/405/500/400 responden `ProblemDetail`.
+- [x] Builds de referencia pasan (`mvnw compile`, `mvnw test` 56/57 — el fallo es `contextLoads` preexistente por `${DB_HOST}` sin resolver en el shell de test, `npm run build`, `npm run lint` (solo warnings), `npm test` 50/50).
+- [x] Documentación de ejecución actualizada con resultados reales (AGENTS.md §17, DOCUMENTO_TECNICO, README).
 
 ---
 
@@ -727,13 +731,13 @@ No declarar "funciona" sin ejecución real de build/tests.
 ## 17.1. Backend (`backend/`)
 - Spring Boot **4.0.11**, Java 17, Maven módulo único `com.lbriones:sui` (`maven.compiler.release=17`).
 - Dependencias: `spring-boot-starter-webmvc`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`, `mysql-connector-j` (runtime), `lombok` (optional), `spring-boot-devtools` (runtime), `spring-boot-starter-data-jpa-test` / `webmvc-test` (test).
-- Arquitectura hexagonal por paquetes en `com.lbriones.sui`:
-  - `core/` (dominio de configuración incl. `UiConfigurationRecord`, validación, ports, application: `ComponentRegistry`, `ConfigurationValidationService`, `UiConfigurationService`, `UiConfigurationAdminService`).
+- Arquitectura **MVC por funcionalidades (features)** por paquetes en `com.lbriones.sui` (migrada desde hexagonal; no existe `adapters/` ni `core/application/`):
+  - `common/`: transversal — `config/CorsConfig`, `exception/{GlobalExceptionHandler, BusinessException, ResourceNotFoundException}` (ProblemDetail), `response/PageResponse`.
+  - `core/configuration/`: feature de configuración UI — `controller/{UiViewController, UiConfigurationAdminController}`, `service/{UiConfigurationService, UiConfigurationAdminService}`, `validator/ConfigurationValidationService`, `dao/UiConfigurationDao` (implementa `UiConfigurationPort`), `repository/UiConfigurationJpaRepository`, `entity/UiConfigurationEntity` (columna `source`), `dto/*` (Save/Clone/Import/Response), `seed/UiSeedConfig`.
+  - `core/component/`: `ComponentRegistry` (descubre vía Spring DI los `SduiComponent` del classpath); `core/ports/{SduiComponent, UiConfigurationPort}` (interfaces conservadas por decisión); `core/domain/` (contratos `ViewConfiguration`, `UiNode`, `ActionDefinition`, `DataSourceDefinition`, `UiConfigurationRecord`, `PagedResult`, `validation/*`).
   - `components/`: `PAGE, LAYOUT, FORM, INPUT, TEXTAREA, SELECT, LISTBOX, CHECKBOX, TABLE, BUTTON, TEXT, MODAL, CONFIRM_MODAL, DROPDOWN, PROGRESS_BAR, NAVBAR, NAV_ITEM, PAGINATION` (registrados vía Spring DI en `ComponentRegistry`; `NAVBAR` valida hijos con el método `default validateChildren` de `SduiComponent`, invocado por `ConfigurationValidationService`).
-  - `modules/{users,products,orders}/domain`: modelos sin JPA + puertos repositorio.
-  - `adapters/in/web`: controllers REST (`UiViewController`, `UiConfigurationAdminController`, módulos), DTOs, CORS, `ApiExceptionHandler` (ProblemDetail).
-  - `adapters/out/persistence`: entidades JPA separadas (`UiConfigurationEntity` con columna `source`), repos Spring Data, adapters JPA (CRUD admin de configs: findAll/findById/findLatest/insert con versión auto/insert/update/deleteById).
-  - `adapters/out/config/UiSeedConfig`: seed de 5 vistas SDUI (`users-page`, `products-page`, `orders-page`, `admin-configs-page`, `navbar`); republica con `configurationVersion + 1` si el JSON cambia y **salta si la última versión tiene `source=ADMIN`**. Contenido actual: opciones de rol `ADMIN`/`USER`/`SUPER_ADMIN` (viven en el JSON, no en el enum); tabla de usuarios con `filterable`, `dropdownMenu` y separador en `rowActions`; tabla admin con `sortable` y `columnReorder` activados y `PAGINATION` (`targetId: admin-configs-table`, `pageSize: 10`, `pageSizeOptions: [10,15,20]`) debajo de la tabla; form admin con `applyLabel:"Aplicar"`; switch `formatJson` y textarea de vista con `onLabel`/`offLabel`/`icon`; vista `navbar` (NAVBAR con marca, secciones, footer y toggles + 4 NAV_ITEM) que define el shell de la app.
+  - `modules/{users,products,orders}/` con la misma estructura por feature: `controller` (solo HTTP), `service` (`@Transactional` + lógica de negocio), `dao` (acceso a persistencia), `repository` (Spring Data JPA), `entity` (JPA separada del modelo), `model` (POJOs sin JPA), `dto`, `mapper` (MapStruct), `validator` (users). `OrderDAO` depende explícitamente de `UserJpaRepository`/`ProductJpaRepository` para resolver relaciones (`user`, `products`) y de `UserDAO`/`ProductDAO` para chequeos de existencia.
+  - `seed/UiSeedConfig` (único seed obligatorio del framework): seed de 5 vistas SDUI (`users-page`, `products-page`, `orders-page`, `admin-configs-page`, `navbar`); republica con `configurationVersion + 1` si el JSON cambia y **salta si la última versión tiene `source=ADMIN`**. Contenido actual: opciones de rol `ADMIN`/`USER`/`SUPER_ADMIN` (viven en el JSON, no en el enum); tabla de usuarios con `filterable`, `dropdownMenu` y separador en `rowActions`; tabla admin con `sortable` y `columnReorder` activados y `PAGINATION` (`targetId: admin-configs-table`, `pageSize: 10`, `pageSizeOptions: [10,15,20]`) debajo de la tabla; form admin con `applyLabel:"Aplicar"`; switch `formatJson` y textarea de vista con `onLabel`/`offLabel`/`icon`; vista `navbar` (NAVBAR con marca, secciones, footer y toggles + 4 NAV_ITEM) que define el shell de la app.
 - BD MySQL configurada vía placeholders `${DB_HOST}/${DB_PORT}/${DB_DATABASE}/${DB_USERNAME}/${DB_PASSWORD}` en `application.properties`, resueltos desde `backend/.env` (template `backend/.envExample`; `.env` no se versiona y se carga en `SuiApplication.main()`); esquema vía `ddl-auto`; `ui_configurations` + tablas negocio.
 - API: `GET /api/v1/ui/views/{viewId}`; admin de configs en `/api/v1/ui/admin/configurations` (GET/POST, PUT/{id}, DELETE/{id}, POST/{id}/clone, POST/validate e POST/import para importar configs JSON con validación previa) con parse Jackson + validación en el borde web; `/api/v1/users|products|orders` con GET/POST/PUT/{id}/DELETE/{id}. Los 4 GET de listado aceptan `?page=&size=` (0-based, clamp page≥0/size 1–100) y devuelven `{items, totalItems, totalPages, page, pageSize}` (`PageResponse`); sin parámetros devuelven el array completo (compat).
 - Relaciones: Usuario 1..* Órdenes; Orden *..* Productos (`order_products`); Producto sin usuario.

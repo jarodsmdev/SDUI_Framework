@@ -14,7 +14,7 @@
 ![Tailwind CSS 4](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![Zod 4](https://img.shields.io/badge/Zod-4-3E67B1?logo=zod&logoColor=white)
 ![Estado PoC](https://img.shields.io/badge/estado-PoC-orange)
-![Arquitectura hexagonal](https://img.shields.io/badge/arquitectura-hexagonal-8A2BE2)
+![Arquitectura MVC por funcionalidades](https://img.shields.io/badge/arquitectura-MVC%20por%20funcionalidades-8A2BE2)
 [![Documentación](https://img.shields.io/badge/docs-documento_t%C3%A9cnico-2ea44f)](docs/DOCUMENTO_TECNICO.md)
 
 </div>
@@ -110,7 +110,7 @@ cd frontend && npm run build && npm run lint
 
 ```text
 SDUI_PLATFORM/
-├── backend/                          # Monolito modular hexagonal (módulo Maven único)
+├── backend/                          # Monolito modular MVC por funcionalidades (módulo Maven único)
 │   └── src/main/java/com/lbriones/sui/
 │       ├── core/                     # dominio, validación, puertos, registries, engines
 │       ├── components/               # catálogo de componentes SDUI (PAGE, FORM, TABLE, ...)
